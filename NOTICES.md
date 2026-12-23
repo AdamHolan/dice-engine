@@ -1,12 +1,16 @@
-# Third-party notices and release status
+# Third-party notices and data sources
 
-This is a private release candidate. The [MIT License](LICENSE) covers original DICE contributions, including the engine, world generation, documentation and bundled original game content. Third-party materials retain their respective terms. Campaigns loaded separately are outside the scope of this license.
+The [MIT License](LICENSE) covers original DICE contributions, including the engine, world generation, documentation and bundled original game content. Third-party materials retain their respective terms. Campaigns loaded separately are outside the scope of this license.
 
 ## Open Game Master
 
 The native port includes code and data adapted from Open Game Master (reference version 0.43.2). Copyright (c) 2026 Kaleb Lutterman. The [MIT notice](OGM-LICENSE) accompanies the code. Examples include ray geometry, equipment, carrying capacity, inventory, ammunition and economic rules. The build runs independently of the upstream checkout.
 
-The spell slot table and reduced mechanics and metadata tables under `data/` derive from the upstream SRD and spell manifests. Rows were selected for the native compiler, metadata was reduced, and lookup names were normalized. The compiled rule programs and game logic contain adaptations. The small SQL catalog fixture uses selected Open5e SRD facts.
+The native compiler uses these inputs from Open Game Master 0.43.2.
+
+- [Spell slots](data/spell-slots.json) retains the upstream table from `src/lib/srd/spell-slots.json` with an updated attribution pointer. The importer uses the full-caster rows.
+- [Mechanics](data/spell-mech.json) and [metadata](data/spells.json) select 31 and 17 entries respectively from the upstream `src/lib/srd/manifest/` files of the same names. Fields were reduced and the Acid Arrow alias was normalized.
+- [The SQL test catalog](fixtures/catalog.sql) contains selected Open5e SRD facts in a small local schema. The fixture includes lookup aliases and test metadata.
 
 ## Rules attribution
 
@@ -16,6 +20,8 @@ This work includes material taken from the System Reference Document 5.1 (“SRD
 
 The build links to the host's SQLite library. The fallback header in `vendor/sqlite3.h` is the SQLite API section extracted from a bundled SQLite3 Multiple Ciphers header, omitting the surrounding wrapper. See [SQLite's public domain statement](https://sqlite.org/copyright.html).
 
-## Before public release
+## Additional character options and examples
 
-Review the provenance of gameplay features beyond the SRD, including the alternate character profiles and their fixtures. The upstream MIT notice is not a blanket license for third-party game content. No commercial adventure text, source PDF, live save, campaign journal or model credentials are required to build this snapshot.
+The [caster profiles](data/caster-profiles.json), [Warlock build](fixtures/warlock.json) and [vessel scene](fixtures/vessel-interior.json) come from DICE development fixtures. They contain versioned mechanical parameters, character choices and an original example location. The engine and tests refer to options beyond the SRD, including the Genie patron, Custom Lineage and Fey Touched. These names identify the options being modeled. The SRD attribution above applies only to material from the SRD. DICE does not grant rights to third-party names, books, illustrations or other separately owned content.
+
+The [regional gallery](docs/regions.md) uses images generated with the DICE terrain code and the listed inputs. The village and economic reports use simulated populations. External campaigns and user-provided model services have their own terms.

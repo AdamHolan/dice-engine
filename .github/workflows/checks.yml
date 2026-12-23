@@ -1,0 +1,38 @@
+name: DICE checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential python3 libsqlite3-dev pkg-config
+      - name: Build and replay the Haven demo
+        run: |
+          make -j4
+          make demo
+      - name: Check profile reuse and native gameplay
+        run: |
+          make test-grant-reuse
+          make test
+      - name: Check world generation and simulation
+        run: make test-world
+      - name: Check for changes to tracked inputs
+        run: git diff --exit-code HEAD

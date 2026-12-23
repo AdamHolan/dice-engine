@@ -6,7 +6,7 @@ What happens to a village after you rob someone and get away with it?
 
 DICE is an experimental tabletop RPG engine written in C17. A human or AI game master interprets what the player wants to do. DICE resolves supported actions, saves the consequences in SQLite and returns a record the game master can narrate.
 
-[Run the offline demo](#try-it) · [Explore the maps](docs/regions.md) · [Read the simulation results](population/RIPPLE.md)
+[Run the offline demo](#try-it) · [Explore the maps](docs/regions.md) · [Read the simulation results](population/RIPPLE.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
 | Treedale | Forest lakes | Southern channel |
 | --- | --- | --- |
@@ -37,6 +37,8 @@ That chain of events came from one run of a [controlled population experiment](p
 DICE can roll dice. Retrying an accepted action returns its recorded outcome, including any rolls. The game master handles free-form interpretation and narration.
 
 ## Try it
+
+Clone with Git 2.30 or newer and a client that supports SHA-256 repositories. Run the commands below from the repository root.
 
 Use Linux with a C17 compiler, GNU Make 4.3 or newer, Python 3.11+, and SQLite 3.38+ with JSON support. On Ubuntu 24.04, the packages are `build-essential python3 libsqlite3-dev pkg-config`. The Makefile can also use the included API header and a system SQLite shared library.
 
