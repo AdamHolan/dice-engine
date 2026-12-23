@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale • Harvest crews</title>
+<style>
+*{box-sizing:border-box}body{max-width:1300px;margin:auto;padding:3vw;background:#102329;color:#f7eed6;font:16px/1.5 system-ui}
+h1,h2{font:normal clamp(2rem,4vw,3.6rem) Georgia,serif;margin:.12em 0}h2{font-size:1.6rem}
+small{letter-spacing:.12em;color:#e4c187;text-transform:uppercase}p,details{color:#c5d4cc;margin:.65em 0}
+nav,header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}header{justify-content:space-between}
+button,select,a{font:inherit;color:inherit;background:#1b373c;border:1px solid #557279;border-radius:6px;text-decoration:none;padding:7px 10px;cursor:pointer}
+button:hover,a:hover,button[aria-pressed=true]{border-color:#ffda91;background:#384b48}
+main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr);gap:2vw}
+strong{color:#ffda91}aside{background:#193137;padding:18px;border-radius:9px;align-self:start}
+input{accent-color:#edc475;width:100%}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:.5em .3em;border-bottom:1px solid #384f53}td:first-child,th:first-child{text-align:left}
+td button{font-size:.94em;padding:5px}label{display:grid;grid-template-columns:135px 1fr 40px;gap:8px;margin:.7em 0}
+output{text-align:right;color:#ffda91}.ok{color:#9fe0bc}.miss{color:#ffad97}
+#bars{display:flex;height:18px;border-radius:5px;overflow:hidden;background:#0c2126}
+i{display:inline-block;width:.75em;height:.75em;margin-right:6px}
+@media(max-width:950px){main{grid-template-columns:1fr}body{padding:3vw}table{font-size:.87rem}section{overflow:auto}}
+</style>
+<header><div><small>C2b.7 · Seasonal labour</small><h1>Harvest crews</h1></div><a href="subsistence.html">View field maps ↗</a></header>
+<nav>
+<select id="seed" aria-label="Local detail"></select>
+<select id="radius" aria-label="Scouting range"></select>
+<select id="pool" aria-label="Work groups"><option value="1">Coordinate visits</option><option value="0">Visit separately</option></select>
+<select id="year" aria-label="Year"><option value="0">First year</option><option value="1">Established</option></select>
+<select id="stress" aria-label="Conditions"></select>
+</nav>
+<main>
+<section><h2>Which plans fit?</h2>
+<p>Pick a strategy to inspect its workload. Food shows people fed for one year under the trial yields. Hours include walking and hauling.</p>
+<table><thead><tr><th>Strategy</th><th>Food</th><th>Year h</th><th>Harvest h</th><th>Crew*</th></tr></thead><tbody id="rows"></tbody></table>
+<p>* Minimum whole workers by total hours and harvest hours. A zero crew can mean there is no usable plot. Red values exceed the labour budget or fall short of the food target.</p>
+<h2 id="title"></h2>
+<p id="summary"></p><div id="bars"></div><p id="legend"></p>
+<p id="comparison"></p>
+</section>
+<aside><small>Trial budget</small>
+<label>Residents<input id="target" type="range" min="70" max="100"><output id="targetVal"></output></label>
+<label>Farm workers<input id="workers" type="range" min="5" max="45"><output id="workersVal"></output></label>
+<label>Workdays / year<input id="work_days" type="range" min="40" max="180"><output id="work_daysVal"></output></label>
+<label>Harvest days<input id="harvest_days" type="range" min="5" max="35"><output id="harvest_daysVal"></output></label>
+<button id="reset">Reset budget</button>
+<h2>Same plan, three woods</h2><p id="limits"></p>
+<table><thead><tr><th>Detail</th><th>Food ±</th><th>Harvest h ±</th></tr></thead><tbody id="cases"></tbody></table>
+<p>Positive balances are spare food or hours. A fit requires both, plus enough hours for the full year.</p>
+<details><summary>How to read the trials</summary>
+<p>All six plans use the same archived landscape. Larger mixed patches drops fragments below 0.1 hectare from mixed cultivation. Coordinated crews can visit small plots together within a 50 m block.</p>
+<p id="assumptions"></p>
+<p>Establishment adds work in year one. All plans assume a full harvest. The model does not schedule individual workers or charge for other occupations, bad weather, soil exhaustion, crop failures or magical aid. Yield and labour rates are experimental.</p></details>
+</aside></main>
+<script>
+const report=__LABOUR__, $=id=>document.getElementById(id),p=report.profile,r=p.rates;
+const budget=['target','workers','work_days','harvest_days'];
+const opts=rows=>rows.map((s,k)=>'<option value="'+k+'">'+s+'</option>').join('');
+$('seed').innerHTML=opts(report.maps.map(m=>'Detail '+m.seed));
+$('radius').innerHTML=opts(report.radii.map(n=>n+' m search'));$('radius').value='2';
+$('stress').innerHTML=opts(report.stress.map(a=>a[0]));
+$('pool').value='1';let choice=4;
+function pick(k){choice=k;show()}
+function show(){
+ const get=id=>Number($(id).value);
+ for(const id of budget)$(id+'Val').textContent=get(id);
+ const target=get('target'),crew=get('workers'),annual=get('work_days')*r.hours_per_day,peak=get('harvest_days')*r.hours_per_day;
+ const year=get('year'),pool=get('pool'),stress=get('stress'),rows=m=>m.cases[get('radius')];
+ const work=(row,group=pool)=>row.plans[group].scenarios[stress][year];
+ const need=w=>Math.ceil(Math.max(w.total/annual,w.peak/peak));
+ const cell=(v,ok)=>'<td class="'+(ok?'ok':'miss')+'">'+v+'</td>';
+ const plans=rows(report.maps[get('seed')]);
+ $('rows').innerHTML=plans.map((a,k)=>{
+  const w=work(a);
+  return '<tr><td><button aria-pressed="'+(choice===k)+'" onclick="pick('+k+')">'+report.names[k]+'</button></td>'+
+   cell(w.food.toFixed(1),w.food>=target)+cell(Math.round(w.total),w.total<=crew*annual)+cell(Math.round(w.peak),w.peak<=crew*peak)+cell(need(w),need(w)<=crew)+'</tr>';
+ }).join('');
+ const a=plans[choice],w=work(a),fits=report.maps.filter(m=>{const q=work(rows(m)[choice]);return q.food>=target&&need(q)<=crew}).length;
+ $('title').textContent=report.names[choice];
+ $('summary').textContent=w.area.toFixed(2)+' ha · '+a.patches+' patches · '+a.plans[pool].batches+' work groups · '+w.loads+' carry trips';
+ const parts=[['Setup',w.setup,'#e9b678'],['Tending',w.tending,'#95c381'],['Harvest',w.harvest,'#edd980'],['Walking',w.walking,'#8ecadd'],['Hauling',w.carrying,'#d0a1df']];
+ $('bars').innerHTML=parts.map(([s,n,c])=>'<span style="background:'+c+';width:'+(w.total?100*n/w.total:0)+'%"></span>').join('');
+ $('legend').innerHTML=parts.map(([s,n,c])=>'<i style="background:'+c+'"></i>'+s+' '+Math.round(n)+' h').join(' · ');
+ $('comparison').textContent='Coordinating visits saves '+Math.round(work(a,0).total-work(a,1).total)+' h over the year. Estimated minimum harvest window with this crew is '+Math.ceil(w.peak/(crew*r.hours_per_day))+' days.';
+ $('limits').textContent=fits+' of '+report.maps.length+' variants fit this budget.';
+ $('cases').innerHTML=report.maps.map(m=>{
+  const q=work(rows(m)[choice]);
+  return '<tr><td>'+m.seed+'</td>'+cell((q.food-target).toFixed(1),q.food>=target)+cell(Math.round(peak*crew-q.peak),peak*crew>=q.peak)+'</tr>';
+ }).join('');
+ $('assumptions').textContent=r.hours_per_day+' h shifts, '+r.rounds+' tending rounds, '+r.food_mass+' kg per annual food equivalent and '+r.payload*report.stress[stress][2]+' kg per carry trip. Net yields per hectare (open, gaps, shade) are '+p.food_per_ha.map(n=>(n*report.stress[stress][1]).toFixed(2)).join(', ')+'.';
+}
+function reset(){for(const id of budget)$(id).value=p[id];show()}
+for(const id of budget)$(id).oninput=show;
+for(const id of ['seed','radius','pool','year','stress'])$(id).onchange=show;
+$('reset').onclick=reset;reset();
+</script></html>

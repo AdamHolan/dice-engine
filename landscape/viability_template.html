@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>From the Oak to Sweetwater</title>
+<style>
+*{box-sizing:border-box}body{max-width:1440px;margin:0 auto;background:#102328;color:#f7eed6;padding:2.3vw;font:16px/1.45 system-ui}
+h1,h2{font:normal clamp(2rem,4vw,3.5rem) Georgia,serif;margin:.15em 0}h2{font-size:1.5rem}
+small{letter-spacing:.15em;color:#dfba77;text-transform:uppercase}p,details{color:#bfd4cb;margin:.65em 0}
+main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(385px,1fr);gap:2vw}
+canvas{width:100%;display:block;max-width:85vh;margin:auto;cursor:crosshair}
+nav,header{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}header{justify-content:space-between}
+button,select,a{font:inherit;color:inherit;background:#19353b;border:1px solid #57787c;border-radius:5px;text-decoration:none;padding:7px 11px;cursor:pointer}
+button:hover,a:hover,button[aria-pressed=true]{border-color:#ffdc91;background:#3a4942}
+strong{color:#ffdc91}table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:.45em .22em;border-bottom:1px solid #335057}td:first-child,th:first-child{text-align:left}
+aside{background:#172f34;padding:1.1em;border-radius:10px;align-self:start}#key{display:flex;flex-wrap:wrap;gap:12px;font-size:.93em}i{display:inline-block;width:11px;height:11px;margin-right:6px}
+#readout{min-height:3em}#stats{font-size:1.13em}
+@media(max-width:920px){main{grid-template-columns:1fr}body{padding:4vw}}
+</style>
+<header><div><small>Seed 7 · C2b.4 · Regional access</small><h1>From the Oak to Sweetwater</h1></div><a href="region.html#7,25.75,20.5">View terrain ↗</a></header>
+<p>Explore possible crossings on the founding landscape. The dashed circles mark 1, 4 and 6 km from the Oak. North is up.</p>
+<nav id="steps"></nav>
+<main>
+<section>
+<canvas id="map" width="808" height="808" tabindex="0" aria-label="City footprint. Click or use arrow keys to inspect samples."></canvas>
+<div id="key"><span><i style="background:#91bd88"></i>Connected on suitable ground</span><span><i style="background:#e2ac62"></i>Needs rough path</span><span><i style="background:#79576c"></i>Cut off</span><span><i style="background:#465154"></i>Unsuitable</span><span><i style="background:#408cc0"></i>Water / marsh</span></div>
+</section>
+<aside>
+<small>Crossing experiment</small><h2 id="title"></h2>
+<p id="why"></p><div id="stats"></div>
+<table><thead><tr><th>Ring</th><th>Area km²</th><th>Reach</th><th>People/km²</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="history"></p>
+<h2>Ferry approach</h2>
+<select id="weather" aria-label="Weather"><option value="0">Ordinary conditions</option><option value="1">Wet spell</option></select>
+<p id="route"></p><p>White traces the lowest-effort walk. Coral marks the proposed bank. The blue diamond is the original ferry point on open water.</p>
+<h2>Inspect terrain</h2><p id="readout"></p>
+<details><summary>What the figures mean</summary>
+<p>Reach is the share of suitable land connected to the Oak through dry paths anywhere within 6 km. Area includes only that connected suitable ground. Density spreads each ring’s target population across that area before streets, gardens or services. Targets are 12,000, 168,000 and 120,000 residents.</p>
+<p>Dry ground qualifies at up to 5% grade and a wet exposure index below 50. Walking effort weights distance by the terrain and adds a crossing penalty. Water levels stay fixed. A crossing links opposite banks of a single mapped stream or river cell. At 125 m resolution, actual channel widths and safe engineering sites remain unknown.</p></details>
+</aside></main>
+<script>
+const d=__DATA__;
+const $=id=>document.getElementById(id),ctx=$('map').getContext('2d'),W=401;
+const good=new Set(d.good),ix=new Map(d.cells.map((i,k)=>[i,k]));
+const steps=['No links','1','2','3','4','5','6','7','All possible'];
+const notes=[
+ 'Dry paths alone. Early growth can run into the brook just east of the Oak.',
+ 'The nearest brook crossing reconnects the young settlement inside the 1 km circle.',
+ 'A second brook crossing shortens the ferry walk. It adds little new building land.',
+ 'The first river crossing opens the east bank within the middle ring.',
+ 'The northwest crossing connects western land by going outside the 4 km circle.',
+ 'A northeastern crossing extends access through the outer ring.',
+ 'Four river links and two brook links give broad access across the mature footprint.',
+ 'Optional western shortcut. This helps the middle ring before the outer route exists.',
+ 'Upper bound with every eligible span available. The map hides the numbered markers.'];
+let step=6,focus=d.bank;
+function xy(i){return [404+8*(i%W-d.oak%W),404+8*(Math.floor(i/W)-Math.floor(d.oak/W))]}
+function inspect(i){
+ if(!ix.has(i))return;
+ focus=i;const k=ix.get(i);
+ $('readout').textContent=(i%W)/8+' E · '+Math.floor(i/W)/8+' S · '+(['Land','Brook','River','Lake','Sweetwater','Marsh'][d.water[k]])+
+ (d.water[k]?'':' · wet exposure '+d.flood[k]+'/100')+(i===d.oak?' · Great Oak':'');
+}
+function textAt(i,t,colour,size){
+ const [x,y]=xy(i);ctx.font='bold '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.lineWidth=4;ctx.strokeStyle='#12252b';ctx.strokeText(t,x,y);ctx.fillStyle=colour;ctx.fillText(t,x,y);
+}
+function draw(){
+ const r=d.results[step],reached=new Set(r.reached),safe=new Set(r.safe),wet=+$('weather').value;
+ ctx.fillStyle='#102328';ctx.fillRect(0,0,808,808);
+ d.cells.forEach((i,k)=>{
+  const [x,y]=xy(i);
+  ctx.fillStyle=d.water[k]?['','#408cc0','#408cc0','#296899','#215887','#559599'][d.water[k]]:
+     !good.has(i)?'#465154':safe.has(i)?'#91bd88':reached.has(i)?'#e2ac62':'#79576c';
+  ctx.fillRect(x-4,y-4,8,8);
+ });
+ ctx.strokeStyle='#102328';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);
+ for(const radius of [64,256,384]){ctx.beginPath();ctx.arc(404,404,radius,0,Math.PI*2);ctx.stroke()}
+ ctx.setLineDash([]);
+ for(const [width,colour] of [[6,'#12252b'],[3,'#fff7df']]){
+  ctx.strokeStyle=colour;ctx.lineWidth=width;ctx.beginPath();
+  (wet?r.wetPath:r.path).forEach((i,j)=>j?ctx.lineTo(...xy(i)):ctx.moveTo(...xy(i)));ctx.stroke();
+ }
+ if(step<8)d.links.slice(0,step).forEach(([i,bit],j)=>{
+  const [x,y]=xy(i);ctx.fillStyle='#f5c065';ctx.fillRect(x-(bit===1?10:3),y-(bit===1?3:10),bit===1?20:6,bit===1?6:20);
+  textAt(i+2*W,String(j+1),'#ffdc91',17);
+ });
+ textAt(d.oak,'★','#fff1af',22);textAt(d.bank,'●','#ff9577',17);textAt(d.landing,'◇','#83eaff',17);
+ ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(...xy(focus),9,0,2*Math.PI);ctx.stroke();
+ ctx.fillStyle='#f7eed6';ctx.fillRect(15,778,128,3);ctx.font='15px system-ui';ctx.fillText('2 km',79,764);
+ $('steps').innerHTML=steps.map((s,k)=>'<button aria-pressed="'+(step===k)+'" onclick="selectStep('+k+')">'+s+'</button>').join('');
+ $('title').textContent=step===8?'All possible crossings':step+' proposed crossing'+(step===1?'':'s');
+ $('why').textContent=notes[step];
+ const pct=(a,b)=>(100*a/b).toFixed(1)+'%';
+ $('stats').innerHTML='<strong>'+pct(r.connected,d.good.length)+'</strong> of suitable ground connected<br>'+pct(r.strict,d.good.length)+' via suitable ground alone';
+ $('rows').innerHTML=r.counts.map((n,k)=>'<tr><td>'+['Inner','Middle','Outer'][k]+'</td><td>'+(n/64).toFixed(1)+'</td><td>'+pct(n,d.counts[k])+'</td><td>'+Math.round(d.population[k]*64/n).toLocaleString('en')+'</td></tr>').join('');
+ $('history').textContent='Before expansion beyond each ring, reachable shares are '+r.stages.map((n,k)=>pct(n,d.counts[k])).join(' / ')+'.';
+ $('route').innerHTML='<strong>'+((wet?r.wetLength:r.length)/1000).toFixed(2)+' km</strong> · '+((wet?r.wetCost:r.cost)/1000).toFixed(2)+' km equivalent effort';
+ inspect(focus);
+}
+function selectStep(k){step=k;draw()}
+$('weather').onchange=draw;
+$('map').onclick=e=>{
+ const b=e.target.getBoundingClientRect();
+ inspect(d.oak+Math.round(((e.clientX-b.left)*808/b.width-404)/8)+W*Math.round(((e.clientY-b.top)*808/b.height-404)/8));draw();
+};
+$('map').onkeydown=e=>{
+ if(!e.key.startsWith('Arrow'))return;
+ e.preventDefault();inspect(focus+(e.key==='ArrowRight')-(e.key==='ArrowLeft')+W*((e.key==='ArrowDown')-(e.key==='ArrowUp')));draw();
+};
+draw();
+</script></html>

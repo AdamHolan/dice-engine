@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale · Where to meet for supper</title>
+<style>
+body{background:#0f2425;color:#efe8d2;font:16px/1.5 system-ui;margin:3% auto;padding:0 4%;max-width:1100px}
+h1,h2{font:40px Georgia;margin:10px 0}h2{font-size:23px}small{color:#a6c7c2}
+select{background:#193a3a;color:inherit;padding:8px;font:inherit;border-radius:6px;border:1px solid #5a8580;margin:3px}
+main{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;margin-top:20px}
+svg{width:100%;background:#152f30;border-radius:10px}text{font:bold 13px system-ui;text-anchor:middle;fill:#f5ebd1;paint-order:stroke;stroke:#152f30;stroke-width:4}
+table{width:100%;font-variant-numeric:tabular-nums;text-align:right;margin:12px 0}td,th{padding:5px;border-bottom:1px solid #345658}td:first-child,th:first-child{text-align:left}
+strong,a,.gold{color:#ffce77}.mint{color:#94e0cd}.blue{color:#81c5ed}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+</style>
+<small>C5 &nbsp; / &nbsp; TREEDALE FOUNDING STUDY</small>
+<h1>Where to meet for supper</h1>
+<select id="layout" aria-label="Layout"></select>
+<select id="mode" aria-label="Supper locations">
+<option value="common">Common only</option><option value="moved">Bank only</option><option value="both">Common + bank</option>
+<option value="population">Common + household-size pick</option><option selected value="demand">Common + supper-demand pick</option></select>
+<select id="seed" aria-label="Population"><option>Mean of six populations</option></select>
+<main><section><div id="map"></div>
+<span class="mint">● Common</span> &nbsp; <span class="blue">◆ Bank</span> &nbsp; <span class="gold">★ Extra serving point</span>
+<p>Lines show existing paths. Each house takes the quicker supper trip. Gold squares use the alternative to the common. Hollow symbols mark inactive sites.</p></section>
+<section><h2>Sixty days of supper</h2><div id="results"></div><div id="homes"></div></section></main>
+<small>Both extra sites were selected before testing these populations. The household-size rule weights time saved by residents. The demand rule weights it by previous supper visits from six separate populations. The model assumes identical service and unlimited capacity. <a href="founding_day.html">C4 activity comparison</a></small>
+<script>
+const data=__RESULTS__,maps=__MAPS__,el=id=>document.getElementById(id);
+el('layout').innerHTML=data.map(d=>'<option>'+(d.detail===42?'Control ':'Forest ')+d.detail+' · '+d.order+'</option>').join('');
+el('seed').innerHTML+=data[0].cases.common.rows.map(r=>'<option>Population '+r.seed+'</option>').join('');
+function show(){
+ const i=el('layout').selectedIndex,k=el('seed').selectedIndex,mode=el('mode').value;
+ const d=data[i],m=maps[i],cases=d.cases,c=cases[mode],base=cases.common;
+ const avg=(v,fn)=>k?fn(v.rows[k-1]):v.rows.reduce((a,r)=>a+fn(r),0)/v.rows.length;
+ const visits=r=>Object.values(r.visits).reduce((a,b)=>a+b,0);
+ const stat=(label,fn)=>'<tr><td>'+label+'</td>'+[base,c].map(v=>'<td>'+avg(v,fn).toFixed(1)+'</td>').join('')+'</tr>';
+ el('results').innerHTML='<table><tr><th>Settlement</th><th>Common only</th><th>Selected</th></tr>'+stat('Visits',visits)+stat('Supper walk (h)',r=>r.supper/3600)+stat('All activity walks (h)',r=>r.walk/3600)+'</table><strong>'+avg(c,r=>r.other).toFixed(1)+' visits away from the common</strong> · '+(100*avg(c,r=>r.other)/avg(c,visits)).toFixed(1)+'%';
+ el('homes').innerHTML='<table><tr><th>Home</th><th>Residents</th><th>Round trip</th><th>Visits</th></tr>'+Object.keys(d.sizes).map(h=>'<tr class="'+(c.users.includes(+h)?'gold':'mint')+'"><td>H'+h+'</td><td>'+d.sizes[h]+'</td><td>'+(c.seconds[h]/60).toFixed(1)+' min</td><td>'+avg(c,r=>r.visits[h]).toFixed(1)+'</td></tr>').join('')+'</table>'+d.candidates+' path locations considered. The two rules chose '+(cases.population.site===cases.demand.site?'the same spot.':'different spots.');
+ const bank=cases.moved.site,pts=[bank,base.site,cases.demand.site,cases.population.site,...m.homes.map(h=>h.site)];
+ const x=p=>p%m.w,y=p=>Math.floor(p/m.w);
+ const low=f=>Math.min(...pts.map(f)),high=f=>Math.max(...pts.map(f));
+ const scale=466/Math.max(high(x)-low(x),high(y)-low(y));
+ const cx=(high(x)+low(x))/2,cy=(high(y)+low(y))/2;
+ const xy=p=>[270+(x(p)-cx)*scale,270+(y(p)-cy)*scale];
+ let svg='<svg viewBox="0 0 540 540" role="img" aria-label="Home sites and paths, north up">';
+ for(const h of m.homes)for(const path of h.paths)svg+='<polyline stroke="#54726f" stroke-width="2" fill="none" points="'+path.map(p=>xy(p).join(',')).join(' ')+'"/>';
+ const avoid=[...pts.map(xy)];
+ for(const h of m.homes){
+  const [a,b]=xy(h.site),color=c.users.includes(h.id)?'#ffce77':'#94e0cd';
+  const labels=[[0,-18],[0,18],[21,0],[-21,0],[19,-17],[-19,-17],[19,17],[-19,17]].map(([x,y])=>[a+x,b+y]);
+  const [lx,ly]=labels.find(([x,y])=>avoid.every(([u,v])=>Math.abs(x-u)>22||Math.abs(y-v)>16))||labels[0];
+  avoid.push([lx,ly]);
+  svg+='<rect x="'+(a-6)+'" y="'+(b-6)+'" width="12" height="12" fill="'+color+'"/><text x="'+lx+'" y="'+(ly+4)+'">H'+h.id+'</text>';
+ }
+ function marker(p,shape,color,on){
+  svg+='<g transform="translate('+xy(p).join(' ')+')" stroke="'+color+'" stroke-width="2" fill="'+(on?color:'#152f30')+'">'+shape+'</g>';
+ }
+ marker(base.site,'<circle r="8"/>','#94e0cd',mode!=='moved');
+ marker(bank,'<path d="M0 -9L9 0L0 9L-9 0Z"/>','#81c5ed',c.site===bank);
+ if(c.site!==base.site&&c.site!==bank)marker(c.site,'<path d="M0 -10L3 -3L10 -3L5 2L6 9L0 5L-6 9L-5 2L-10 -3L-3 -3Z"/>','#ffce77',true);
+ const bar=50*scale/m.step;
+ el('map').innerHTML=svg+'<path stroke="#efead2" stroke-width="3" d="M20 520h'+bar+'"/><text x="'+(20+bar/2)+'" y="511">50 m</text></svg>';
+}
+for(const id of ['layout','mode','seed'])el(id).onchange=show;
+show();
+</script></html>

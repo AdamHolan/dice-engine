@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C2 · Landscape atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f0e6;color:#213d36;font:15px/1.45 system-ui,sans-serif}main{max-width:1330px;margin:auto;padding:24px 3%}
+header,.controls,.row,.legend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+h1,h2,p{margin:0}h1,h2{font:normal 40px/1.2 Georgia,serif}h2{font-size:24px;margin-bottom:8px}
+.tag{font:600 12px monospace;color:#566d62;letter-spacing:1.5px;text-transform:uppercase}
+select{font:inherit;color:inherit;border:1px solid #a4b4a9;background:#fffdf6;border-radius:6px;padding:9px}
+label{cursor:pointer}input{accent-color:#285c50}.controls{border-top:1px solid #c7cbbb;margin:16px 0;padding-top:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 295px;gap:16px;align-items:start}
+figure,aside{background:#fffdf7;border:1px solid #c4cebf;border-radius:10px;margin:0;overflow:hidden}
+aside{padding:18px}canvas{width:100%;display:block;cursor:crosshair;touch-action:manipulation}
+.legend{padding:10px 14px;font-size:13px}.scale{display:inline-block;width:86px;height:9px;margin:0 5px;background:linear-gradient(90deg,#734e51,#d7a35d,#fff3ba,#79b990,#185948)}
+.row{font-size:14px;border-bottom:1px solid #e5e6da;padding:4px 0}.row strong{font-variant-numeric:tabular-nums}
+meter{width:75px;accent-color:#345c49}small{font-size:13px;color:#55695d}#help{padding:12px;background:#efe9d4;margin-top:14px;font-size:14px}footer{margin:14px 0;color:#546c61;font-size:13px}
+@media(max-width:840px){.layout{grid-template-columns:1fr}h1{font-size:32px}.controls{justify-content:flex-start}main{padding:15px}}
+</style>
+<main><header><div><div class=tag>Field study C2 · Before settlement</div><h1>Landscape atlas</h1></div>
+<label>Landscape <select id=seed></select></label></header>
+<div class=controls><label>Layer <select id=layer></select></label><label><input id=cont type=checkbox checked> 10 m contours</label>
+<label><input id=ford type=checkbox> Possible fords</label><label><input id=flow type=checkbox checked> Trace drainage</label></div>
+<div class=layout><figure><canvas id=map width=1280 height=1024 tabindex=0 aria-label="Select a site by clicking or using arrow keys"></canvas>
+<div class=legend><span id=key></span><span>1.6 × 1.28 km · North ↑</span></div></figure>
+<aside><div class=tag id=coords></div><h2 id=title></h2><div id=details></div><br><div class=tag>Suitability · 0 to 100</div><div id=scores></div><p id=help></p>
+<small>Click a site or move with the arrow keys. The orange line follows runoff to the edge.</small></aside></div>
+<footer id=footer></footer></main>
+<script>
+const maps=/*TERRAIN*/;
+const $=id=>document.getElementById(id), cv=$('map'),ctx=cv.getContext('2d'), base=document.createElement('canvas');
+base.width=cv.width;base.height=cv.height;
+const g=base.getContext('2d'),W=161,N=W*129;
+const names=['Elevation','Surface','Downstream','Catchment','Water distance','Water','Ford','Slope','Flood exposure','Soil fertility','Woodland','Stone exposure','Sunlight','Travel resistance','Housing','Farming','Access','Water industry','Grove','Lookout','Shade'];
+const hints={0:'Elevation relative to a local datum.',7:'Surface grade in percent. Steep ground slows travel.',8:'Low ground near water scores higher. This is a relative exposure index.',9:'Soil potential before clearing, irrigation or cultivation.',10:'Dense woodland can supply timber and impede movement.',11:'Exposed rock is a proxy for accessible stone.',12:'South-facing slopes receive more light in this model.',13:'Resistance combines slope, woodland and flood exposure. Blue channels need a separate crossing check.',14:'Housing favours gentle, dry ground within reach of water.',15:'Farming favours fertile, open ground with sun and gentle slopes.',16:'Ease of access is a provisional trade proxy until routes exist.',17:'Nearby concentrated flow and usable banks suggest a mill site. Actual power is untested.',18:'A wooded setting is one possible preference. Culture will determine sacred places.',19:'A local rise with space to stand. This is a relief estimate, without sightline testing.'};
+$('seed').innerHTML=maps.map((m,i)=>'<option value="'+i+'">Seed '+m.seed+'</option>').join('');
+$('layer').innerHTML='<option value="-1">Natural terrain</option>'+Object.keys(hints).map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('');
+let f,chosen=64*W+80,lo,hi;
+const clamp=x=>Math.max(0,Math.min(1,x));
+function load(){
+ const m=maps[+$('seed').value],v=new DataView(Uint8Array.from(atob(m.body),c=>c.charCodeAt(0)).buffer);
+ f=names.map(()=>new Float64Array(N));
+ for(let i=0;i<N;i++){
+  let p=i*32;f[0][i]=v.getInt32(p,true)/100;f[1][i]=v.getInt32(p+4,true)/100;
+  for(let j=2;j<5;j++)f[j][i]=v.getUint16(p+8+(j-2)*2,true);
+  for(let j=5;j<21;j++)f[j][i]=v.getUint8(p+14+j-5);
+ }
+ lo=Math.min(...f[0]);hi=Math.max(...f[0]);
+ $('footer').textContent='Seed '+m.seed+'   ·   '+lo.toFixed(0)+'–'+hi.toFixed(0)+' m elevation   ·   '+f[6].reduce((a,b)=>a+b)+' possible crossing samples   ·   10 m sampling   ·   Snapshot '+m.key.slice(0,16);
+ terrain();
+}
+function value(k,i,x,y){const a=f[k];return (1-y)*(a[i]*(1-x)+a[i+1]*x)+y*(a[i+W]*(1-x)+a[i+W+1]*x)}
+const ramp=[[115,78,81],[215,163,93],[255,243,186],[121,185,144],[24,89,72]];
+function terrain(){
+ const k=+$('layer').value,w=base.width,h=base.height,img=g.createImageData(w,h),d=img.data;
+ let s=maps[+$('seed').value].seed+13;
+ function rand(){s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
+ for(let y=0,o=0;y<h;y++)for(let x=0;x<w;x++,o+=4){
+  const i=(y>>3)*W+(x>>3),a=(x%8)/8,b=(y%8)/8,z=value(0,i,a,b),light=value(20,i,a,b);
+  const level=(z-lo)/(hi-lo),forest=clamp((value(10,i,a,b)-15)/75),rock=value(11,i,a,b)/100;
+  let shade=(light-55)*(k<0?.78:.32)+(rand()-.5)*11;
+  if($('cont').checked&&Math.abs(z/10-Math.round(z/10))<.019)shade-=22;
+  if(k<0){
+   d[o]=217-110*forest+12*level+15*rock+shade;
+   d[o+1]=211-60*forest+8*level-12*rock+shade;
+   d[o+2]=155-53*forest+24*level+21*rock+shade;
+  }else{
+   const t=4*clamp(k===0?level:value(k,i,a,b)/100),j=Math.min(3,Math.floor(t));
+   for(let c=0;c<3;c++)d[o+c]=ramp[j][c]*(1-t+j)+ramp[j+1][c]*(t-j)+shade;
+  }
+  d[o+3]=255;
+ }
+ g.putImageData(img,0,0);
+ const point=i=>[i%W*8,Math.floor(i/W)*8];
+ function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
+ if(k<0)for(let i=0;i<N;i++){
+   if(f[5][i]||rand()>(f[10][i]/100)**2)continue;
+   const [u,v]=point(i),x=u+rand()*7-3,y=v+rand()*7-3,r=2+rand()*4;
+   dot(x+1,y+2,r+1,'#233d3570');dot(x,y,r,'#3e6348');dot(x-1,y-1,r*.77,rand()<.5?'#789556':'#688551');
+ }
+ g.lineCap='round';
+ for(let i=0;i<N;i++){
+  const type=f[5][i];if(!type)continue;
+  const [x,y]=point(i),j=f[2][i];
+  if(type===3)dot(x,y,5.8,'#468693');
+  if(type===1||type===2||f[5][j]===1||f[5][j]===2){
+   g.strokeStyle='#276b80';g.lineWidth=type===2?5:2.7;g.beginPath();g.moveTo(x,y);g.lineTo(...point(j));g.stroke();
+  }
+ }
+ if($('ford').checked)for(let i=0;i<N;i++)if(f[6][i]){dot(...point(i),5,'#623627');dot(...point(i),3,'#ffe28a')}
+ g.fillStyle='#fff9e6';g.fillRect(18,h-53,154,36);g.fillStyle='#233e32';g.fillRect(28,h-33,80,4);g.font='17px sans-serif';g.fillText('100 m',114,h-27);
+ $('key').innerHTML=k<0?'Blue · water &nbsp; Green · woodland &nbsp; Gold dots · possible fords':'Low <span class=scale></span> High &nbsp; · &nbsp; Blue water';
+ show();
+}
+function show(){
+ const i=chosen,x=i%W,y=Math.floor(i/W);
+ ctx.drawImage(base,0,0);
+ if($('flow').checked){
+  ctx.beginPath();ctx.moveTo(8*x,8*y);let j=i;
+  for(let n=0;n<N&&j!==f[2][j];n++){j=f[2][j];ctx.lineTo(j%W*8,Math.floor(j/W)*8)}
+  ctx.lineWidth=6;ctx.strokeStyle='#fff4ce';ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle='#d65421';ctx.stroke();
+ }
+ ctx.beginPath();ctx.arc(x*8,y*8,10,0,2*Math.PI);ctx.lineWidth=6;ctx.strokeStyle='#fff';ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle='#3e291c';ctx.stroke();
+ $('coords').textContent=x*10+' m east · '+y*10+' m south';
+ $('title').textContent=f[6][i]?'Possible ford':(['Dry land','Stream','River','Pond'][f[5][i]]);
+ const row=(k,v)=>'<div class=row><span>'+k+'</span><strong>'+v+'</strong></div>';
+ $('details').innerHTML=row('Elevation',f[0][i].toFixed(1)+' m')+row('Drainage area',(f[3][i]/100).toFixed(2)+' ha')+row('Water distance',f[4][i]+' m')+row('Slope',f[7][i]+'%')+[8,9,10,11,12,13].map(j=>row(names[j],f[j][i])).join('');
+ $('scores').innerHTML=[14,15,16,17,18,19].map(j=>row(names[j],'<meter min="0" max="100" value="'+f[j][i]+'"></meter> '+f[j][i])).join('');
+ $('help').textContent=hints[$('layer').value]||'A continuous height function sampled at 10 m intervals. No roads or parcels have been placed.';
+}
+cv.onclick=e=>{const b=cv.getBoundingClientRect();chosen=Math.round(160*(e.clientX-b.left)/b.width)+W*Math.round(128*(e.clientY-b.top)/b.height);show()};
+cv.onkeydown=e=>{const delta={ArrowUp:-W,ArrowDown:W,ArrowRight:1,ArrowLeft:-1}[e.key];if(delta){e.preventDefault();const j=chosen+delta;if(j>=0&&j<N&&Math.abs(chosen%W-j%W)<=1){chosen=j;show()}}};
+$('seed').onchange=load;for(const id of ['cont','ford','layer'])$(id).onchange=terrain;$('flow').onchange=show;load();
+</script></html>

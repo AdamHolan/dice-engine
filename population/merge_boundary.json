@@ -1,0 +1,15 @@
+{
+  "ambiguous": {
+    "eligible": 22783,
+    "wrong_place": 12753
+  },
+  "scoped": {
+    "eligible": 17035,
+    "wrong_place": 0
+  },
+  "changed_reports": 346,
+  "report_slots": 10200,
+  "within": 2,
+  "across": 0,
+  "seventh": 0
+}

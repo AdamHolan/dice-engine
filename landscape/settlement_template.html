@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C3 · First neighbours</title>
+<style>
+*{box-sizing:border-box}body{max-width:1520px;margin:auto;padding:2vw;background:#102327;color:#f8edcf;font:16px/1.45 system-ui}
+h1,h2{font:normal clamp(2rem,4vw,3.25rem) Georgia,serif;margin:.1em 0}h2{font-size:1.6rem}
+small{letter-spacing:.14em;color:#e9b978;text-transform:uppercase}p,details{color:#bed0c7;margin:.5em 0}
+header,nav{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:10px 0}header{justify-content:space-between}
+button,select,a{font:inherit;color:inherit;background:#1a373b;border:1px solid #547376;border-radius:6px;text-decoration:none;padding:7px 11px;cursor:pointer}
+button:hover,a:hover,button[aria-pressed=true]{border-color:#ffda91;background:#394944}
+main{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+section{min-width:0}canvas{width:100%;display:block;cursor:crosshair;border:1px solid #536966}
+article{padding:14px;background:#183135;border-radius:0 0 9px 9px;min-height:170px}
+strong,output{color:#ffda91}input{accent-color:#edc475;vertical-align:middle}#summary{color:#fff0cf}
+#step{width:min(32vw,310px)}#households button{padding:6px 12px}
+#legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.95rem}
+#legend b{font-size:1.2rem}#legend span{white-space:nowrap}
+@media(max-width:760px){main{grid-template-columns:1fr}body{padding:3vw}article{min-height:0}}
+</style>
+<header><div><small>C3 · A settlement experiment</small><h1>First neighbours</h1></div><a id="parent">Parent survey ↗</a></header>
+<nav><select id="land" aria-label="Landscape"><option>Founding woods · 7</option><option>Founding woods · 8</option><option>Founding woods · 9</option><option>Generic valley · 42</option></select>
+<select id="view" aria-label="Map scale"><option>Settlement</option><option>All destinations</option><option>Household detail</option></select>
+<select id="lines" aria-label="Routes"><option>Highlight selected routes</option><option>All routes</option><option>No routes</option></select>
+<label><input type="checkbox" id="solo" checked> Show first choice</label></nav>
+<nav><button id="minus" aria-label="Previous arrival">−</button><label>Arrivals <input type="range" min="0" id="step"></label><button id="plus" aria-label="Next arrival">+</button>
+<output id="progress"></output><button id="reset">Start</button><button id="finish">Finish</button></nav>
+<nav id="households"></nav>
+<p id="summary"></p>
+<p id="legend"><span><b style="color:#ffdf91">★</b> <span id="common"></span></span><span><b style="color:#8ee3ff">◇</b> Water</span><span><b style="color:#f0eab6">△</b> Field</span><span>■ Home area</span><span>○ Entrance</span><span>Dashed · First choice if alone</span></p>
+<main>
+<section><h2>Forward order</h2><canvas id="a" width="900" height="900" aria-label="Forward placement order"></canvas><article id="left"></article></section>
+<section><h2>Reverse order</h2><canvas id="b" width="900" height="900" aria-label="Reverse placement order"></canvas><article id="right"></article></section>
+</main>
+<p>Click a home to follow the same household on both maps. North is up. The detail view centres each map on that household. Other views share coordinates.</p>
+<details><summary>Reading the experiment</summary>
+<p>Each household picks a footprint and an entrance with paths to three destinations. Earlier claims and walking corridors stay protected, including the sides needed to walk diagonally. A footprint reserves space for a future home. These are neither buildings nor constructed roads.</p>
+<p>Households differ in their priorities for reaching the meeting place, water and a field. Forest households also prefer their earlier survey areas and require a mature tree candidate. Generic households require no tree. Rejections include unsuitable land, reservations and failure to find a clear shortest approach from any of four doors. Longer alternatives may exist.</p>
+<p id="source"></p></details>
+<script>
+const trials=__TRIALS__, $=id=>document.getElementById(id);
+let s,land,selected=1,step=0,positions={};
+const name=id=>'H'+id;
+const x=i=>i%s.w,y=i=>Math.floor(i/s.w);
+function choose(id){selected=id;show()}
+function load(){
+ s=trials[$('land').selectedIndex];land=Uint8Array.from(atob(s.ground),ch=>ch.charCodeAt(0));
+ selected=s.name==='woods'?3:2;step=s.roster.length;$('step').max=step;
+ $('common').textContent=s.name==='woods'?'Oak site':'Meeting place';
+ $('parent').href=s.name==='woods'?'glade.html':'atlas.html';
+ $('source').textContent='Trial '+s.id.slice(0,16)+' · terrain '+s.parent.slice(0,16)+' · '+s.metres+' m samples';
+ show();
+}
+function annotate(c,X,Y,text,size,fill){
+ c.font='bold '+size+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.lineWidth=4;
+ c.strokeStyle='#132a2c';c.strokeText(text,X,Y);c.fillStyle=fill;c.fillText(text,X,Y);
+}
+function draw(id,run){
+ const c=$(id).getContext('2d'),n=s.w*s.h,detail=$('view').selectedIndex;
+ const rows=run.history.slice(0,step).filter(r=>r.site>=0),active=rows.find(r=>r.id===selected);
+ const centre=detail===2&&active?active.site:s.common;
+ const span=(detail===2?170:detail===1?(s.name==='woods'?1500:1200):(s.name==='woods'?520:1100));
+ const scale=900*s.metres/span;
+ const X=i=>450+(x(i)-x(centre))*scale,Y=i=>450+(y(i)-y(centre))*scale;
+ c.fillStyle='#112327';c.fillRect(0,0,900,900);
+ const half=Math.ceil(460/scale);
+ for(let j=Math.max(0,y(centre)-half);j<=Math.min(s.h-1,y(centre)+half);j++)
+  for(let k=Math.max(0,x(centre)-half);k<=Math.min(s.w-1,x(centre)+half);k++){
+   const i=j*s.w+k,g=land[i+n]/100;
+   c.fillStyle=land[i]?'#3697b9':'rgb('+[184-116*g,180-73*g,108-35*g].join(',')+')';
+   c.fillRect(X(i)-scale/2,Y(i)-scale/2,scale+.6,scale+.6);
+  }
+ function dot(a,b,r,color){c.fillStyle=color;c.beginPath();c.arc(a,b,r,0,Math.PI*2);c.fill()}
+ for(const [i,u,v,r] of s.trees){
+  const a=X(i)+u*90/span,b=Y(i)+v*90/span,t=r*90/span;
+  if(a< -35||b< -35||a>935||b>935)continue;
+  dot(a+t*.23,b+t*.28,t,'#163b31a6');dot(a,b,t,'#295943');
+  dot(a-t*.19,b-t*.21,t*.73,['#548053','#709349','#497a52','#588857'][i%4]);
+ }
+ const lineMode=$('lines').selectedIndex;
+ if(lineMode!==2)for(const row of rows.slice().sort((a,b)=>(a.id===selected)-(b.id===selected))){
+  const bright=row.id===selected||lineMode===1;
+  for(const [k,route] of row.routes.entries()){
+   c.lineWidth=bright?4:2;c.strokeStyle=bright?['#ffdd80','#9cecff','#ffffe2'][k]:'#f4f2cd88';
+   c.beginPath();route.path.forEach((i,j)=>j?c.lineTo(X(i),Y(i)):c.moveTo(X(i),Y(i)));c.stroke();
+  }
+ }
+ const size=s.profile.envelope_m*900/span;
+ positions[id]=[];
+ for(const row of rows){
+  const a=X(row.site),b=Y(row.site),chosen=row.id===selected;
+  c.fillStyle=chosen?'#f8c36e':'#d4e0c2';c.strokeStyle='#182f31';c.lineWidth=3;
+  c.fillRect(a-size/2,b-size/2,size,size);c.strokeRect(a-size/2,b-size/2,size,size);
+  dot(X(row.door),Y(row.door),6,'#15262c');dot(X(row.door),Y(row.door),3,'#fff');
+  annotate(c,a,b,row.id,Math.max(14,Math.min(24,size*.6)),'#fff5d1');
+  positions[id].push([a,b,row.id,size]);
+ }
+ if(active&&$('solo').checked&&active.solo>=0&&active.solo!==active.site){
+  c.setLineDash([6,4]);c.strokeStyle='#ff987e';c.lineWidth=4;
+  c.strokeRect(X(active.solo)-size/2,Y(active.solo)-size/2,size,size);c.setLineDash([]);
+ }
+ for(const [i,t,color] of [[s.common,'★','#ffde8c'],[s.bank,'◇','#9deaff'],...s.fields.map(i=>[i,'△','#ffface'])])
+  annotate(c,X(i),Y(i),t,t==='△'?19:28,color);
+ const bar=span>900?200:span>300?100:25;
+ c.fillStyle='#112328';c.fillRect(14,840,215,48);c.fillStyle='#fff';c.fillRect(25,878,bar*900/span,3);
+ annotate(c,115,858,bar+' m',17,'#fff');
+}
+function describe(run){
+ const j=run.history.findIndex(p=>p.id===selected),r=run.history[j],h=s.roster[selected-1];
+ const title='<strong>H'+selected+' · '+(h.end-h.start)+' residents · arrival '+(j+1)+'</strong>';
+ if(j>=step)return title+'<p>Awaiting arrival.</p>';
+ if(r.site<0)return title+'<p>No feasible footprint.</p>';
+ const why=[];
+ if(r.prior_homes.length)why.push('home claims by '+r.prior_homes.map(name).join(', '));
+ if(r.prior_paths.length)why.push('access routes of '+r.prior_paths.map(name).join(', '));
+ const reason=r.solo===r.site?'Kept its first choice.':why.length?'First choice overlaps '+why.join(' and ')+'.':'A change in access shifted the preferred site.';
+ const walks=r.routes.map(a=>Math.round(a.cm/100)+' m');
+ return title+'<p>'+reason+'</p><p>Meeting '+walks[0]+' · Water '+walks[1]+' · Field '+walks[2]+'</p>'+
+ '<details><summary>Search record</summary>'+r.considered+' candidate centres · '+r.unsuitable+' unsuitable · '+r.conflicts+' reserved or occupied · '+r.disconnected+' without a clear approach.<br>Site '+r.site+' · weights '+h.weights.join(' / ')+'</details>';
+}
+function show(){
+ $('step').value=step;$('progress').textContent=step+' / '+s.roster.length;
+ $('households').innerHTML=s.roster.map(h=>'<button aria-pressed="'+(selected===h.id)+'" onclick="choose('+h.id+')">H'+h.id+'</button>').join('');
+ const q=s.comparison;
+ $('summary').textContent='At completion, '+q.moved.length+' of '+s.roster.length+' households change sites. '+Math.round(100*q.shared_cells/q.cells[0])+'% of forward home ground is occupied in both layouts. H'+selected+' shifts '+(q.delta[selected]??'—')+' m.';
+ draw('a',s.runs[0]);draw('b',s.runs[1]);
+ $('left').innerHTML=describe(s.runs[0]);$('right').innerHTML=describe(s.runs[1]);
+}
+for(const id of ['a','b'])$(id).onclick=e=>{
+ const box=$(id).getBoundingClientRect();
+ for(const [a,b,h,size] of positions[id])if(Math.max(Math.abs(a-900*(e.clientX-box.left)/box.width),Math.abs(b-900*(e.clientY-box.top)/box.height))<=Math.max(10,size/2)){choose(h);break}
+};
+$('land').onchange=load;
+for(const id of ['view','lines','solo'])$(id).onchange=show;
+$('step').oninput=()=>{step=Number($('step').value);show()};
+$('minus').onclick=()=>{step=Math.max(0,step-1);show()};
+$('plus').onclick=()=>{step=Math.min(s.roster.length,step+1);show()};
+$('reset').onclick=()=>{step=0;show()};
+$('finish').onclick=()=>{step=s.roster.length;show()};
+load();
+</script></html>

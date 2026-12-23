@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale • The founding woods</title>
+<style>
+*{box-sizing:border-box}body{max-width:1420px;margin:auto;padding:2vw;background:#112428;color:#f9efd8;font:16px/1.46 system-ui}
+h1,h2{font:normal clamp(2rem,4vw,3.5rem) Georgia,serif;margin:.1em 0}h2{font-size:1.5rem}
+small{letter-spacing:.14em;color:#dbb574;text-transform:uppercase}p,details{color:#c2d4cc;margin:.65em 0}
+nav,header{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:10px 0}header{justify-content:space-between}
+button,select,a{font:inherit;color:inherit;background:#1e383c;border:1px solid #527075;border-radius:5px;text-decoration:none;padding:7px 10px;cursor:pointer}
+button:hover,a:hover,button[aria-pressed=true]{border-color:#ffdc91;background:#394d46}
+main{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:2vw}
+canvas{width:100%;display:block;max-width:88vh;margin:auto;cursor:crosshair;border:1px solid #385255}
+strong{color:#ffda94}aside{background:#192f33;padding:16px;border-radius:9px;align-self:start}
+#areas{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:.6em}#areas button{padding:6px 0;font-size:.9em}
+#areas button:nth-child(-n+7){color:#ffdb90}#areas button:nth-child(n+8){color:#bbdfe2}
+input{accent-color:#edc475}#spot,#summary,#place{font-variant-numeric:tabular-nums}
+@media(max-width:860px){main{grid-template-columns:1fr}body{padding:4vw}}
+</style>
+<header><div><small>Seed 7 · C2b.5 · Before settlement</small><h1>The founding woods</h1></div><a href="region.html#7,25.75,20.5">Regional terrain ↗</a></header>
+<nav><select id="variant" aria-label="Local detail"><option value="0">Detail 7</option><option value="1">Detail 8</option><option value="2">Detail 9</option></select>
+<select id="layer" aria-label="Terrain layer"><option>Woodland</option><option>Relief</option><option>Clearing test</option><option>Walking difficulty</option></select>
+<button id="wide">2 km</button><button id="core">1 km</button><button id="near">500 m</button><button id="stand">250 m</button>
+<label><input type="checkbox" id="plots" checked> Survey areas</label><label><input type="checkbox" id="paths"> Walking routes</label></nav>
+<main><section>
+<canvas width="1000" height="1000" tabindex="0" id="map" aria-label="Founding survey, click to inspect, arrow keys to move, plus or minus to zoom"></canvas>
+<p id="legend"></p>
+<p>Click to inspect · Zoom around the inspected point · Arrow keys move 5 m · North up</p>
+</section><aside>
+<small>Fixed founding proposal</small>
+<nav><button id="oak">★ Oak site</button><button id="bank">Brook access</button></nav>
+<div id="summary"></div>
+<h2>Survey areas</h2>
+<p>H marks a home stand. F marks a potential field. Pick one to zoom in.</p>
+<div id="areas"></div><p id="place"></p>
+<h2>Ground sample</h2><div id="spot"></div>
+<details><summary>How to read the survey</summary>
+<p>Each area covers 125 × 125 m. The 5 m grid carries ground heights. Tree centres vary within samples. Large mature candidates have a crown radius of at least 5 m and a maturity index of at least 65. No tree has been chosen for a house.</p>
+<p>Clearing requires canopy tendency below 40/100, outside all crown discs and banks. A field can be workable even if it fails that test. Paths minimize walking effort from the Oak site to survey centres. Routes, survey outlines and the star are overlays.</p>
+<p id="id"></p></details>
+</aside></main>
+<script>
+const survey=__GLADE__, $=id=>document.getElementById(id),canvas=$('map'),c=canvas.getContext('2d');
+const W=401,N=W*W,O=N>>1,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let m,v,focus=O,extent=1000,originX,originY,scale,selected=-1,bank=false;
+const X=i=>i%W*5,Y=i=>Math.floor(i/W)*5;
+const attr=(i,k)=>v.getUint8(i*11+k),z=i=>v.getInt16(i*11,true)/100;
+const px=x=>(x-originX)*scale,py=y=>(y-originY)*scale;
+
+function load(){
+ m=survey.maps[+$('variant').value];
+ const s=atob(m.raw),a=new Uint8Array(s.length);
+ for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);
+ v=new DataView(a.buffer);
+
+ if(bank)focus=m.bank;
+ draw();
+}
+function label(x,y,t,size,colour){
+ c.font='bold '+size+'px system-ui';c.textAlign='center';c.textBaseline='middle';
+ c.lineWidth=4;c.strokeStyle='#142125';c.strokeText(t,x,y);c.fillStyle=colour;c.fillText(t,x,y);
+}
+function disc(x,y,r,colour){
+ c.fillStyle=colour;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();
+}
+function draw(){
+ scale=1000/extent;
+ originX=clamp(X(focus)-extent/2,0,2000-extent);
+ originY=clamp(Y(focus)-extent/2,0,2000-extent);
+ const layer=$('layer').selectedIndex;
+ const left=Math.max(0,Math.floor(originX/5)-3),top=Math.max(0,Math.floor(originY/5)-3);
+ const right=Math.min(400,Math.ceil((originX+extent)/5)+3),bottom=Math.min(400,Math.ceil((originY+extent)/5)+3);
+ const trees=[];
+ for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+  const i=y*W+x,w=attr(i,2),g=attr(i,3)/100,h=attr(i,6)/100;
+  const light=clamp((z(i)-z(x?i-1:i)+z(i)-z(y?i-W:i))*1.6,-.28,.28);
+  let colour;
+  if(w)colour='#3eabd0';
+  else if(layer===2)colour=(!v.getUint8(11*N+i)&&g<.4&&!attr(i,7))?'#ffda74':attr(i,7)?'#79a4a3':'#233e40';
+  else{
+   const t=clamp((z(i)-9)/10,0,1);
+   const rgb=layer===1?[65+182*t,119+92*t,111+39*t]:layer===3?[64+169*h,166-100*h,136-70*h]:
+     attr(i,7)?[189,177,125]:[193-107*g,190-60*g,111-32*g];
+   colour='rgb('+rgb.map(u=>Math.round(u*(1+light))).join(',')+')';
+  }
+  c.fillStyle=colour;c.fillRect(px(x*5-2.5),py(y*5-2.5),5*scale+.6,5*scale+.6);
+  if(attr(i,10))trees.push(i);
+ }
+ if(layer===0){
+  for(const i of trees){
+   const x=px(X(i)+v.getInt8(i*11+8)/10),y=py(Y(i)+v.getInt8(i*11+9)/10);
+   const r=attr(i,10)*scale/10;
+   disc(x+r*.23,y+r*.29,r,'#142f2ba6');
+   disc(x,y,r,['#254e3a','#305a40','#35674c','#446d40'][i%4]);
+   disc(x-r*.18,y-r*.25,r*.69,['#477e4c','#5b884a','#74974f','#497c56'][i%4]);
+   if(extent<=500 && attr(i,10)>=50 && attr(i,4)>=65)disc(x,y,2.4,'#ffedb1');
+  }
+ }
+ if($('paths').checked){
+  for(const path of [...m.areas.map(a=>a.path),m.waterPath]){
+   c.strokeStyle=path===m.waterPath?'#9af0ff':'#fff3cbcc';c.lineWidth=path===m.waterPath?4:2;
+   c.beginPath();path.forEach((i,j)=>j?c.lineTo(px(X(i)),py(Y(i))):c.moveTo(px(X(i)),py(Y(i))));c.stroke();
+  }
+ }
+ if($('plots').checked)m.areas.forEach((a,k)=>{
+  const x=px(X(a.centre)),y=py(Y(a.centre)),size=125*scale;
+  c.strokeStyle=selected===k?'#fff':k<7?'#ffda91':'#b4dce4';c.lineWidth=selected===k?4:1.4;
+  c.strokeRect(x-size/2,y-size/2,size,size);
+  label(x,y-size*.30,a.name,extent===2000?12:16,c.strokeStyle);
+ });
+ label(px(1000),py(1000),'★',28,'#ffdb77');
+ label(px(X(m.bank)),py(Y(m.bank)),'◇',24,'#a5effa');
+ c.lineWidth=2;c.strokeStyle='white';c.beginPath();c.arc(px(X(focus)),py(Y(focus)),9,0,Math.PI*2);c.stroke();
+ const bar=extent/5;
+ c.fillStyle='#102328';c.fillRect(14,941,225,45);c.fillStyle='#fff';c.fillRect(26,975,200,3);
+ label(126,960,bar+' m',16,'#fff');
+ $('legend').textContent=['Gold star · planting point. Blue diamond · brook access. Pale dots at 500 m or closer · large mature trees.','Low · deep green. High · pale gold. Elevations relative to Sweetwater.','Gold · open samples across the landscape. Blue · brook and banks.','Green · lower walking resistance. Red · higher resistance.'][layer];
+ $('summary').innerHTML='<strong>'+m.treeCount.toLocaleString('en')+'</strong> trees across 4 km²<br>'+m.walk+' m walk to the brook<br>'+(m.areas.slice(7).reduce((sum,a)=>sum+a.open,0)/400).toFixed(2)+' ha open in proposed fields<br>'+(m.areas.slice(7).reduce((sum,a)=>sum+a.gaps,0)/400).toFixed(2)+' ha outside crowns in fields';
+ $('areas').innerHTML=m.areas.map((a,k)=>'<button aria-pressed="'+(selected===k)+'" onclick="choose('+k+')">'+a.name+'</button>').join('');
+ const a=m.areas[selected];
+ $('place').textContent=a?a.name+' · '+a.trees+' trees · '+a.mature+' large mature · '+(a.open/625*100).toFixed(1)+'% open':'Same regional layout across all three detail seeds.';
+ const i=focus;
+ $('spot').innerHTML=(survey.oak[0]+(X(i)-1000)/1000).toFixed(3)+' E · '+(survey.oak[1]+(Y(i)-1000)/1000).toFixed(3)+' S (km)<br>'+z(i).toFixed(2)+' m elevation · '+(attr(i,2)?'Brook':attr(i,7)?'Bank':'Land')+
+ (attr(i,2)?'':'<br>Canopy '+attr(i,3)+' · Maturity '+attr(i,4)+'<br>Field potential '+attr(i,5)+(attr(i,10)?'<br>Crown radius '+attr(i,10)/10+' m':''));
+ $('id').textContent='Snapshot '+m.id.slice(0,16);
+ for(const [id,n] of Object.entries(zooms))$(id).setAttribute('aria-pressed',extent===n);
+}
+function choose(k){selected=k;focus=m.areas[k].centre;bank=false;extent=250;draw()}
+function inspect(i){focus=i;bank=false;selected=m.areas.findIndex(a=>Math.abs(X(i)-X(a.centre))<62.5&&Math.abs(Y(i)-Y(a.centre))<62.5);draw()}
+const zooms={wide:2000,core:1000,near:500,stand:250};
+for(const [id,n] of Object.entries(zooms))$(id).onclick=()=>{extent=n;draw()};
+$('variant').onchange=load;
+$('layer').onchange=$('plots').onchange=$('paths').onchange=draw;
+$('oak').onclick=()=>inspect(O);
+$('bank').onclick=()=>{focus=m.bank;selected=-1;bank=true;draw()};
+canvas.onclick=e=>{
+ const b=canvas.getBoundingClientRect();
+ const cell=(p,o)=>clamp(Math.round((o+p*extent)/5),0,400);
+ inspect(cell((e.clientX-b.left)/b.width,originX)+W*cell((e.clientY-b.top)/b.height,originY));
+};
+canvas.onkeydown=e=>{
+ if(e.key==='+'||e.key==='-'){extent=clamp(extent*(e.key==='+'?.5:2),250,2000);draw();return}
+ if(!e.key.startsWith('Arrow'))return;
+ e.preventDefault();
+ inspect(clamp(focus%W+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),0,400)+W*clamp(Math.floor(focus/W)+(e.key==='ArrowDown')-(e.key==='ArrowUp'),0,400));
+};
+load();
+</script></html>

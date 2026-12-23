@@ -1,0 +1,20 @@
+{
+  "rates": {
+    "hours_per_day": 8,
+    "walk_speed": 4,
+    "loaded_speed": 3,
+    "food_mass": 180,
+    "payload": 20,
+    "establish_per_ha": 120,
+    "tend_per_ha": 180,
+    "harvest_per_ha": 80,
+    "cut_hours": 3,
+    "rounds": 12,
+    "transfer_km": 0.025
+  },
+  "food_per_ha": [5, 3.25, 1.5],
+  "target": 85,
+  "work_days": 100,
+  "harvest_days": 15,
+  "workers": 20
+}

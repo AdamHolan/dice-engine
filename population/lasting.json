@@ -1,0 +1,394 @@
+{
+  "n": 2048,
+  "movers": 584,
+  "cases": {
+    "global60": {
+      "snapshots": [
+        {
+          "day": 120,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 38912,
+          "separated": 18005
+        },
+        {
+          "day": 240,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 42186,
+          "separated": 757
+        },
+        {
+          "day": 360,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 42373,
+          "separated": 10333
+        },
+        {
+          "day": 720,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 44547,
+          "separated": 12067
+        },
+        {
+          "day": 1080,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 45367,
+          "separated": 12288
+        },
+        {
+          "day": 1440,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 45455,
+          "separated": 12418
+        },
+        {
+          "day": 1800,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 45657,
+          "separated": 12419
+        }
+      ],
+      "example": null,
+      "opportunities": 42262,
+      "reunions": 22331,
+      "active_before": 240,
+      "recognised": 0,
+      "history_decided": 69,
+      "bonus_decided": 0
+    },
+    "local60": {
+      "snapshots": [
+        {
+          "day": 120,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 38912,
+          "separated": 18005
+        },
+        {
+          "day": 240,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 41429,
+          "separated": 0
+        },
+        {
+          "day": 360,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 41508,
+          "separated": 10249
+        },
+        {
+          "day": 720,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 44534,
+          "separated": 12056
+        },
+        {
+          "day": 1080,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 45363,
+          "separated": 12284
+        },
+        {
+          "day": 1440,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 45454,
+          "separated": 12417
+        },
+        {
+          "day": 1800,
+          "lasting": 0,
+          "p95": 0,
+          "dormant": 0,
+          "active": 45656,
+          "separated": 12418
+        }
+      ],
+      "example": null,
+      "opportunities": 42262,
+      "reunions": 22331,
+      "active_before": 0,
+      "recognised": 0,
+      "history_decided": 0,
+      "bonus_decided": 0
+    },
+    "two": {
+      "snapshots": [
+        {
+          "day": 120,
+          "lasting": 17673,
+          "p95": 16,
+          "dormant": 1947,
+          "active": 38912,
+          "separated": 18848,
+          "bytes": 100127
+        },
+        {
+          "day": 240,
+          "lasting": 34756,
+          "p95": 29,
+          "dormant": 13477,
+          "active": 43186,
+          "separated": 8138,
+          "bytes": 151376
+        },
+        {
+          "day": 360,
+          "lasting": 48733,
+          "p95": 39,
+          "dormant": 20621,
+          "active": 47018,
+          "separated": 16165,
+          "bytes": 193307
+        },
+        {
+          "day": 720,
+          "lasting": 80921,
+          "p95": 60,
+          "dormant": 37305,
+          "active": 56935,
+          "separated": 23149,
+          "bytes": 289871
+        },
+        {
+          "day": 1080,
+          "lasting": 101510,
+          "p95": 73,
+          "dormant": 48403,
+          "active": 63409,
+          "separated": 27201,
+          "bytes": 351638
+        },
+        {
+          "day": 1440,
+          "lasting": 115999,
+          "p95": 80,
+          "dormant": 57451,
+          "active": 66944,
+          "separated": 29856,
+          "bytes": 395105
+        },
+        {
+          "day": 1800,
+          "lasting": 127071,
+          "p95": 86,
+          "dormant": 64058,
+          "active": 69910,
+          "separated": 31768,
+          "bytes": 428321
+        }
+      ],
+      "example": {
+        "resident": 153,
+        "peer": 248,
+        "day": 241,
+        "encounters": [
+          43,
+          86,
+          94,
+          241
+        ]
+      },
+      "opportunities": 42262,
+      "reunions": 22331,
+      "active_before": 244,
+      "recognised": 5140,
+      "history_decided": 1276,
+      "bonus_decided": 1220
+    },
+    "three": {
+      "snapshots": [
+        {
+          "day": 120,
+          "lasting": 3377,
+          "p95": 5,
+          "dormant": 0,
+          "active": 38912,
+          "separated": 18005,
+          "bytes": 77719
+        },
+        {
+          "day": 240,
+          "lasting": 7521,
+          "p95": 9,
+          "dormant": 1069,
+          "active": 42210,
+          "separated": 1489,
+          "bytes": 90151
+        },
+        {
+          "day": 360,
+          "lasting": 11348,
+          "p95": 12,
+          "dormant": 2312,
+          "active": 42920,
+          "separated": 11161,
+          "bytes": 101632
+        },
+        {
+          "day": 720,
+          "lasting": 22905,
+          "p95": 22,
+          "dormant": 6363,
+          "active": 46943,
+          "separated": 14004,
+          "bytes": 136303
+        },
+        {
+          "day": 1080,
+          "lasting": 31984,
+          "p95": 30,
+          "dormant": 9805,
+          "active": 49880,
+          "separated": 15909,
+          "bytes": 163540
+        },
+        {
+          "day": 1440,
+          "lasting": 39400,
+          "p95": 36,
+          "dormant": 12839,
+          "active": 51915,
+          "separated": 17433,
+          "bytes": 185788
+        },
+        {
+          "day": 1800,
+          "lasting": 45681,
+          "p95": 40,
+          "dormant": 15435,
+          "active": 53818,
+          "separated": 18600,
+          "bytes": 204631
+        }
+      ],
+      "example": {
+        "resident": 1682,
+        "peer": 1728,
+        "day": 241,
+        "encounters": [
+          13,
+          34,
+          96,
+          107,
+          241
+        ]
+      },
+      "opportunities": 42262,
+      "reunions": 22331,
+      "active_before": 240,
+      "recognised": 1060,
+      "history_decided": 289,
+      "bonus_decided": 223
+    },
+    "four": {
+      "snapshots": [
+        {
+          "day": 120,
+          "lasting": 654,
+          "p95": 1,
+          "dormant": 0,
+          "active": 38912,
+          "separated": 18005,
+          "bytes": 81838
+        },
+        {
+          "day": 240,
+          "lasting": 1778,
+          "p95": 3,
+          "dormant": 17,
+          "active": 41708,
+          "separated": 289,
+          "bytes": 85210
+        },
+        {
+          "day": 360,
+          "lasting": 3000,
+          "p95": 5,
+          "dormant": 177,
+          "active": 41892,
+          "separated": 10411,
+          "bytes": 88876
+        },
+        {
+          "day": 720,
+          "lasting": 7406,
+          "p95": 10,
+          "dormant": 1034,
+          "active": 44864,
+          "separated": 12314,
+          "bytes": 102094
+        },
+        {
+          "day": 1080,
+          "lasting": 11210,
+          "p95": 14,
+          "dormant": 1915,
+          "active": 46311,
+          "separated": 13012,
+          "bytes": 113506
+        },
+        {
+          "day": 1440,
+          "lasting": 14501,
+          "p95": 17,
+          "dormant": 2735,
+          "active": 47057,
+          "separated": 13613,
+          "bytes": 123379
+        },
+        {
+          "day": 1800,
+          "lasting": 17358,
+          "p95": 20,
+          "dormant": 3627,
+          "active": 47896,
+          "separated": 14061,
+          "bytes": 131950
+        }
+      ],
+      "example": {
+        "resident": 32,
+        "peer": 45,
+        "day": 244,
+        "encounters": [
+          3,
+          10,
+          11,
+          19,
+          244
+        ]
+      },
+      "opportunities": 42262,
+      "reunions": 22331,
+      "active_before": 158,
+      "recognised": 213,
+      "history_decided": 65,
+      "bonus_decided": 15
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version":1,"scene_id":"north-weighhouse","revision":1,"location":"North Track",
+  "description":"The track passes through a shuttered weighhouse. A brass scale hangs over a stone counter. An arch opens onto a loading bay.",
+  "ambient_light":true,
+  "objects":[
+    {"id":"scale","name":"Brass scale","description":"A pair of brass pans suspended on chains.","needs_light":true},
+    {"id":"counter","name":"Stone counter","description":"A worn slab of grey stone.","needs_light":true},
+    {"id":"arch","name":"Brick arch","description":"A low arch of soot-dark bricks."},
+    {"id":"post","name":"Oak post","description":"A post with iron hoops stands beside the loading platform.","needs_light":true}
+  ],
+  "layout":{
+    "start_area":"hall",
+    "areas":[
+      {"id":"hall","name":"Weighing hall","x":1,"y":1,"width":6,"height":6},
+      {"id":"bay","name":"Loading bay","x":7,"y":1,"width":5,"height":6}
+    ],
+    "links":[{"from":"hall","to":"bay"}],
+    "entrances":[{"destination":"Haven","area":"hall"}],
+    "placements":[
+      {"object":"scale","area":"hall"},{"object":"counter","area":"hall"},
+      {"object":"arch","area":"hall"},{"object":"post","area":"bay"}
+    ],
+    "discoveries":[
+      {"object":"scale","dc":14,"detail":"A strip of lead is soldered beneath the left pan."},
+      {"object":"post","dc":12,"detail":"A brass catch sits behind the lowest hoop."}
+    ]
+  }
+}

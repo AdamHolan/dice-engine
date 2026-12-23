@@ -1,0 +1,151 @@
+{
+  "location": "South Road",
+  "description": "The road narrows beneath a timber roof. Water rushes past the covered walk. A loose beam blocks the way to the side channel.",
+  "ambient_light": false,
+  "objects": [
+    {
+      "id": "timber",
+      "name": "Loose timber",
+      "description": "The beam has come loose and lodged across the walk to Treedale South Gate and the steps to the side channel.",
+      "material": "wood",
+      "weight_lb": 280,
+      "move_dc": 12,
+      "blocks_exit": "Treedale South Gate"
+    },
+    {
+      "id": "hook",
+      "name": "Iron hook",
+      "description": "The iron hook hangs from a block and tackle with its rope already run through the blocks.",
+      "material": "iron",
+      "deferred": true
+    },
+    {
+      "id": "sluice",
+      "name": "Sluice handle",
+      "description": "Opening the sluice sends water down the side channel beneath the lamp.",
+      "water_target": "lamp"
+    },
+    {
+      "id": "lamp",
+      "name": "Oil lamp",
+      "description": "The lamp hangs within reach, low enough to catch water spilling over the channel.",
+      "light": true,
+      "lit": true
+    },
+    {
+      "id": "gauge",
+      "name": "Waterline gauge",
+      "description": "A few shallow lines show the highest water levels on the far wall.",
+      "needs_light": true
+    }
+  ],
+  "schema_version": 1,
+  "scene_id": "millrace-blackout",
+  "revision": 1,
+  "layout": {
+    "start_area": "covered-walk",
+    "areas": [
+      {
+        "id": "covered-walk",
+        "name": "Covered walk",
+        "x": 1,
+        "y": 3,
+        "width": 10,
+        "height": 4
+      },
+      {
+        "id": "side-channel",
+        "name": "Side channel",
+        "x": 11,
+        "y": 3,
+        "width": 4,
+        "height": 4
+      },
+      {
+        "id": "inspection-nook",
+        "name": "Inspection nook",
+        "x": 11,
+        "y": 7,
+        "width": 4,
+        "height": 2
+      }
+    ],
+    "links": [
+      {
+        "from": "covered-walk",
+        "to": "side-channel",
+        "blocked_by": "timber"
+      },
+      {
+        "from": "side-channel",
+        "to": "inspection-nook"
+      }
+    ],
+    "entrances": [
+      {
+        "destination": "Willowbank",
+        "area": "covered-walk",
+        "x": 1,
+        "y": 4
+      },
+      {
+        "destination": "Treedale South Gate",
+        "area": "covered-walk",
+        "x": 8,
+        "y": 4
+      }
+    ],
+    "placements": [
+      {
+        "object": "timber",
+        "area": "covered-walk",
+        "x": 9,
+        "y": 4
+      },
+      {
+        "object": "hook",
+        "area": "covered-walk",
+        "x": 3,
+        "y": 4
+      },
+      {
+        "object": "sluice",
+        "area": "side-channel",
+        "x": 11,
+        "y": 4
+      },
+      {
+        "object": "lamp",
+        "area": "side-channel",
+        "x": 13,
+        "y": 5
+      },
+      {
+        "object": "gauge",
+        "area": "side-channel",
+        "x": 14,
+        "y": 4
+      }
+    ],
+    "tactical": {
+      "width": 15,
+      "height": 9,
+      "feet_per_square": 5,
+      "features": [
+        {
+          "id": "retaining-wall",
+          "kind": "wall",
+          "x": 11,
+          "y": 3
+        },
+        {
+          "id": "raised-stone",
+          "kind": "cover",
+          "x": 8,
+          "y": 5
+        }
+      ]
+    },
+    "magical_darkness": true
+  }
+}

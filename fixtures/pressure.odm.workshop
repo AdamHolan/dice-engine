@@ -1,0 +1,14 @@
+{
+  "kind":"odm.workshop","version":1,"manifest":{"name":"The mill · pressure trial"},
+  "treedaleStart":{"location":"Yard","seconds":28800,"copper":0,"items":{"Dagger":1}},
+  "locations":[
+    {"ref":"yard","name":"Yard","connections":["Gallery","Steps"]},
+    {"ref":"gallery","name":"Gallery","connections":["Yard","Steps"]},
+    {"ref":"steps","name":"Steps","connections":["Yard","Gallery","Sump"]},
+    {"ref":"sump","name":"Sump","connections":["Steps"]}
+  ],
+  "treedalePressure":{
+    "playerLb":140,"followersLb":{"pip":59,"ash":95},
+    "plates":[["Yard","Gallery","Sump",200,12,2,600]]
+  }
+}

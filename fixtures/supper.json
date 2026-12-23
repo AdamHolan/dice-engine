@@ -1,0 +1,17 @@
+{
+ "schema_version":1,"scene_id":"supper-parcels","revision":1,"location":"Willowbank Cookhouse",
+ "description":"A girl in a blue apron holds out a parcel at the serving hatch. ‘Someone took my father's patterns last night. They left me this.’ Across the room, two diners are sharing the end of a long table.",
+ "ambient_light":true,
+ "objects":[
+  {"id":"hatch","name":"Serving hatch","description":"A wide opening onto the kitchen. Steam beads along the sill."},
+  {"id":"parcel","name":"Linen parcel","description":"A flat bundle, about a handspan wide. Green thread runs through the linen hem. The tie is a slipknot."},
+  {"id":"apron","name":"Blue apron","description":"Small chalk handprints show on the pockets."},
+  {"id":"table","name":"Long table","description":"The end nearest the hatch has a deep split in the wood."},
+  {"id":"peg","name":"Brass peg","description":"A blunt brass peg projects just below the split. A short length of green thread hangs from it."}
+ ],
+ "layout":{"start_area":"hatch",
+ "areas":[{"id":"hatch","name":"Serving line","x":1,"y":1,"width":5,"height":7},{"id":"benches","name":"Long table","x":6,"y":1,"width":9,"height":7}],
+ "links":[{"from":"hatch","to":"benches"}],
+ "entrances":[{"destination":"Willowbank","area":"hatch"}],
+ "placements":[{"object":"hatch","area":"hatch"},{"object":"parcel","area":"hatch"},{"object":"apron","area":"hatch"},{"object":"table","area":"benches"},{"object":"peg","area":"benches"}]}
+}

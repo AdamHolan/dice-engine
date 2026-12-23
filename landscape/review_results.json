@@ -1,0 +1,314 @@
+{
+  "habitat": "3c87717a5cae958008fc5f88263c352bbe5587b0077f28b398f7761bde34297a",
+  "storage": {
+    "samples": {
+      "region7": {
+        "raw": 3216020,
+        "row": 1458186,
+        "planes": 835549
+      },
+      "environment7": {
+        "raw": 1929612,
+        "row": 1222009,
+        "planes": 1020405
+      },
+      "glade7": {
+        "raw": 3216020,
+        "row": 1423241,
+        "planes": 749615
+      },
+      "crop7": {
+        "raw": 1929612,
+        "row": 292916,
+        "planes": 136628
+      },
+      "glade8": {
+        "raw": 3216020,
+        "row": 1428282,
+        "planes": 752301
+      },
+      "crop8": {
+        "raw": 1929612,
+        "row": 291820,
+        "planes": 137192
+      },
+      "glade9": {
+        "raw": 3216020,
+        "row": 1430259,
+        "planes": 753964
+      },
+      "crop9": {
+        "raw": 1929612,
+        "row": 290350,
+        "planes": 136236
+      }
+    },
+    "files": {
+      "html": 102841643,
+      "sqlite": 86097920
+    }
+  },
+  "coordination": {
+    "7": {
+      "separate": 2361.73117,
+      "peak": [
+        2247.94487,
+        2259.79996
+      ],
+      "total": [
+        9517.54373,
+        9598.42123
+      ]
+    },
+    "8": {
+      "separate": 2408.37948,
+      "peak": [
+        2300.32068,
+        2311.18154
+      ],
+      "total": [
+        9604.12611,
+        9689.42428
+      ]
+    },
+    "9": {
+      "separate": 2375.98007,
+      "peak": [
+        2323.60808,
+        2330.67756
+      ],
+      "total": [
+        9509.89277,
+        9564.50827
+      ]
+    }
+  },
+  "comparisons": [
+    {
+      "grow_identical": 160801,
+      "feasible": 103946,
+      "same_homes": 70076,
+      "different_field_lists": 25353,
+      "archive": 8256182,
+      "mixed_only": 5289960
+    },
+    {
+      "grow_identical": 160801,
+      "feasible": 94177,
+      "same_homes": 62426,
+      "different_field_lists": 24085,
+      "archive": 7556985,
+      "mixed_only": 4871152
+    }
+  ],
+  "thresholds": {
+    "90/75/40": {
+      "n": 85,
+      "winner": [
+        25.75,
+        20.5
+      ]
+    },
+    "85/75/40": {
+      "n": 160,
+      "winner": [
+        25.75,
+        20.625
+      ]
+    },
+    "95/75/40": {
+      "n": 6,
+      "winner": [
+        27.125,
+        20.0
+      ]
+    },
+    "90/70/40": {
+      "n": 85,
+      "winner": [
+        25.75,
+        20.5
+      ]
+    },
+    "90/80/40": {
+      "n": 0,
+      "winner": null
+    },
+    "90/75/35": {
+      "n": 81,
+      "winner": [
+        25.75,
+        20.5
+      ]
+    },
+    "90/75/45": {
+      "n": 85,
+      "winner": [
+        25.75,
+        20.5
+      ]
+    },
+    "90/75/30": {
+      "n": 0,
+      "winner": null
+    }
+  },
+  "trials": {
+    "replay": {
+      "invalid": 0,
+      "home_set": 0,
+      "assignments": 0,
+      "field_set": 0,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 10
+    },
+    "collection": {
+      "invalid": 0,
+      "home_set": 236,
+      "assignments": 375,
+      "field_set": 192,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 9
+    },
+    "timber": {
+      "invalid": 0,
+      "home_set": 275,
+      "assignments": 372,
+      "field_set": 221,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 8
+    },
+    "both": {
+      "invalid": 0,
+      "home_set": 313,
+      "assignments": 391,
+      "field_set": 279,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 8
+    },
+    "friction": {
+      "invalid": 0,
+      "home_set": 125,
+      "assignments": 330,
+      "field_set": 246,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 9
+    },
+    "exposure": {
+      "invalid": 0,
+      "home_set": 312,
+      "assignments": 385,
+      "field_set": 257,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 8
+    },
+    "fertility": {
+      "invalid": 0,
+      "home_set": 258,
+      "assignments": 377,
+      "field_set": 192,
+      "winner": [
+        25.75,
+        20.375
+      ],
+      "oak_rank": 2,
+      "top10_overlap": 9
+    },
+    "field": {
+      "invalid": 0,
+      "home_set": 0,
+      "assignments": 0,
+      "field_set": 392,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 10
+    },
+    "unused": {
+      "invalid": 0,
+      "home_set": 0,
+      "assignments": 0,
+      "field_set": 0,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 10
+    },
+    "reconstruct": {
+      "invalid": 0,
+      "home_set": 80,
+      "assignments": 208,
+      "field_set": 45,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 10
+    },
+    "water 0": {
+      "invalid": 0,
+      "home_set": 0,
+      "assignments": 0,
+      "field_set": 0,
+      "winner": [
+        25.625,
+        20.5
+      ],
+      "oak_rank": 2,
+      "top10_overlap": 8
+    },
+    "water 7.5": {
+      "invalid": 0,
+      "home_set": 0,
+      "assignments": 0,
+      "field_set": 0,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 10
+    },
+    "water 15": {
+      "invalid": 0,
+      "home_set": 0,
+      "assignments": 0,
+      "field_set": 0,
+      "winner": [
+        25.75,
+        20.5
+      ],
+      "oak_rank": 1,
+      "top10_overlap": 9
+    }
+  }
+}

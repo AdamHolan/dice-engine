@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale • Seven households</title>
+<style>
+*{box-sizing:border-box}body{max-width:1360px;margin:auto;padding:2.5vw;background:#112227;color:#f4ebd2;font:16px/1.45 system-ui}
+h1,h2{font:normal clamp(2rem,4vw,3.5rem) Georgia,serif;margin:.15em 0}h2{font-size:1.6rem}
+small{letter-spacing:.14em;color:#dab577;text-transform:uppercase}p{color:#c0d3cb;margin:.5em 0}
+nav,header{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:10px 0}header{justify-content:space-between}
+button,select,a{font:inherit;color:inherit;background:#1a353a;border:1px solid #487077;border-radius:6px;padding:7px 12px;text-decoration:none;cursor:pointer}
+button:hover,a:hover,button[aria-pressed=true]{border-color:#ffdc92;background:#354746}
+main{display:grid;grid-template-columns:1fr 1fr;gap:2vw}canvas{display:block;width:100%;cursor:crosshair;background:#142d34}
+article{min-width:0}#ramp{display:inline-block;width:105px;height:10px;background:linear-gradient(90deg,#302956,#407773,#abc877,#ffdc86)}
+table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:.45em;border-bottom:1px solid #304b4f}td:first-child,th:first-child{text-align:left}
+tr.active{background:#244147;color:#ffe4a1}strong{color:#ffda91}#status{color:#ffdb94}
+@media(max-width:690px){main{grid-template-columns:1fr}table{font-size:.82rem}}
+</style>
+<header><div><small>Seed 7 • <span id="phase">C2b.3</span> • Founding survey</small><h1>Seven households</h1></div><a id="terrain">Inspect terrain ↗</a></header>
+<nav><select id="mode" aria-label="Home strategy"><option value="1">Allow tree adaptation</option><option value="0">Grow new homes only</option></select>
+<select id="weather" aria-label="Walking conditions"><option value="0">Ordinary conditions</option><option value="2">Wet spell</option></select></nav>
+<nav id="choices"></nav><p id="review"></p>
+<main>
+<article><h2>Where to plant</h2><canvas id="region" width="401" height="401" tabindex="0" aria-label="Regional survey"></canvas>
+<p>35 <span id="ramp"></span> 75+ points · Blue water · Grey excluded</p><p id="count"></p></article>
+<article><h2 id="coords"></h2><canvas id="close" width="592" height="592" tabindex="0" aria-label="Selected founding plan"></canvas>
+<p>★ Oak · <strong>■</strong> Fields · <span style="color:#ff997e">●</span> Adapt · ○ Grow · <span style="color:#70e5fc">◇</span> Water access</p>
+<p id="status"></p></article>
+</main>
+<p>Click either map or use arrow keys to move the Oak. The regional view spans 50 km. The detail view spans 4.625 km, with woodland in green and openings in tan. North is up.</p>
+<h2>Same site, different assumptions</h2>
+<table><thead><tr><th>Conditions</th><th>Points</th><th>Adapted</th><th>Water effort</th></tr></thead><tbody id="rows"></tbody></table>
+<p>Every feasible plan reserves seven home areas and fourteen field samples. A sample is 125 m across. Circles describe promising stands, not individual trees. Water effort is terrain-adjusted walking distance from the Oak to the nearest reachable bank. Zero means the Oak sample touches water. Scores compare trial priorities, without testing crop yields, drinking water quality or future city size.</p>
+<script>
+const survey=__SURVEY__;
+const $=id=>document.getElementById(id),W=401,N=W*W;
+function bytes(text){
+ const s=atob(text),out=new Uint8Array(s.length);
+ for(let i=0;i<s.length;i++)out[i]=s.charCodeAt(i);
+ return out;
+}
+const land=bytes(survey.land);
+for(const m of survey.maps){
+ const view=m.view=new DataView(bytes(m.packed).buffer);delete m.packed;
+ m.start=new Uint32Array(N);
+ let p=0;
+ for(let i=0;i<N;i++){
+  m.start[i]=p;
+  p+=view.getUint16(p,true)?49:2;
+ }
+ if(p!==view.byteLength)throw Error('Invalid plan array');
+}
+let mode=1,site=survey.pick??survey.maps[1].local;
+if(survey.review){
+ $('phase').textContent='C2b.3b';
+ $('mode').innerHTML='<option value="1">Partial water magic</option><option value="0">Carry all water</option>';
+ $('mode').value='1';
+ $('review').textContent='Three northern approaches, seven household preferences. Grey includes sites outside the scout budget. The dashed circle shows the possible 6 km city radius. Partial magic halves the weight of hauling convenience. Compare locations within each scenario.';
+}
+function read(m,i){
+ const p=m.start[i],v=m.view,s=v.getUint16(p,true);
+ if(!s)return null;
+ const cells=[];
+ for(let j=0;j<22;j++)cells.push([v.getInt8(p+5+2*j),v.getInt8(p+6+2*j)]);
+ return {score:s/100,effort:v.getUint16(p+2,true),mask:v.getUint8(p+4),cells};
+}
+const palette=[[48,41,86],[64,119,115],[171,200,119],[255,220,134]];
+const waters=['','#5caec6','#408fc0','#408fc0','#215882','#73a8ad'];
+function base(m){
+ if(m.image)return m.image;
+ const img=$('region').getContext('2d').createImageData(W,W);
+ for(let i=0;i<N;i++){
+  const s=m.view.getUint16(m.start[i],true);
+  const f=Math.max(0,Math.min(3,(s-3500)*3/4000)),j=Math.min(2,Math.floor(f));
+  const rgb=land[i]?[27,79,116]:s?palette[j].map((c,k)=>c+(palette[j+1][k]-c)*(f-j)):[61,69,75];
+  img.data.set([...rgb,255],i*4);
+ }
+ return m.image=img;
+}
+function detail(p,x,y){
+ const c=$('close').getContext('2d');
+ for(let dy=-18;dy<=18;dy++)for(let dx=-18;dx<=18;dx++){
+  const i=(y+dy)*W+x+dx,t=land[N+i]/100;
+  c.fillStyle=x+dx<0||x+dx>=W||y+dy<0||y+dy>=W?'#102025':
+   waters[land[i]]||'rgb('+[196-162*t,189-113*t,130-72*t].join(',')+')';
+  c.fillRect(288+16*dx,288+16*dy,16,16);
+ }
+ c.strokeStyle='#17252b';c.lineWidth=2;
+ if(p){
+  p.cells.forEach(([dx,dy],j)=>{
+   const u=296+dx*16,v=296+dy*16;
+   if(!j)return;
+   if(j>=8){
+    c.fillStyle='#ffdc83';c.fillRect(u-6,v-6,12,12);c.strokeRect(u-6,v-6,12,12);
+   }else{
+    c.beginPath();c.arc(u,v,6,0,2*Math.PI);
+    c.fillStyle=p.mask&(1<<(j-1))?'#ff997e':'#fff';c.fill();c.stroke();
+   }
+  });
+  const [a,b]=p.cells[0],u=296+16*a,v=296+16*b;
+  c.beginPath();c.moveTo(u,v-12);c.lineTo(u+12,v);c.lineTo(u,v+12);c.lineTo(u-12,v);c.closePath();
+  c.strokeStyle='#132e38';c.lineWidth=5;c.stroke();c.strokeStyle='#70e5fc';c.lineWidth=3;c.stroke();
+ }
+ c.font='bold 18px serif';c.textAlign='center';c.strokeStyle='#17252b';c.lineWidth=3;
+ c.strokeText('★',296,302);c.fillStyle='#fff8cd';c.fillText('★',296,302);
+ c.fillStyle='#14292e';c.fillRect(12,552,140,32);c.fillStyle='#fff8cd';c.font='14px system-ui';c.fillText('1 km',82,571);c.fillRect(18,577,128,3);
+}
+function show(){
+ const m=survey.maps[mode],x=site%W,y=Math.floor(site/W),p=read(m,site);
+ const ctx=$('region').getContext('2d');ctx.putImageData(base(m),0,0);
+ for(const [colour,width] of [['#122227',3],['#fff',1]]){
+  ctx.strokeStyle=colour;ctx.lineWidth=width;ctx.strokeRect(x-18,y-18,37,37);
+  ctx.beginPath();ctx.arc(x+.5,y+.5,4,0,Math.PI*2);ctx.stroke();
+ }
+ if(survey.review){
+  ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(x+.5,y+.5,48,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+ }
+ detail(p,x,y);
+ $('terrain').href='region.html#7,'+x/8+','+y/8;
+ $('coords').textContent=x/8+' E · '+y/8+' S (km)';
+ $('count').textContent=m.count.toLocaleString('en')+' feasible planting sites. The box shows the detail view.';
+ $('status').textContent=p?p.score.toFixed(2)+' points · '+p.effort+' m water effort'+(p.effort===0?' · Oak at bank':''):'No feasible plan at this point.';
+ const options=survey.review?survey.points:{...survey.points,'Best within 3 km of A':m.local,'Regional best':m.best};
+ if(survey.review){
+  const r=survey.review[site];
+  if(r)$('status').textContent+=' · '+r.core+'% suitable core · '+r.usable+'% suitable footprint · '+r.shore+' km to eastern sea · '+r.retained+'/7 home sites retained when wet · '+r.dry_routes+'/3 dry approaches';
+ }
+ $('choices').innerHTML=Object.entries(options).map(([k,i])=>'<button aria-pressed="'+(site===i)+'" onclick="pick('+i+')">'+k+'</button>').join('');
+ $('rows').innerHTML=survey.maps.map((q,k)=>{
+  const a=read(q,site);
+  return '<tr class="'+(k===mode?'active':'')+'"><td>'+(k<2?'Ordinary':'Wet')+' · '+(survey.review?(k%2?'partial magic':'carry all'):(k%2?'allow adaptation':'grow new'))+'</td>'+
+    (a?'<td>'+a.score.toFixed(2)+'</td><td>'+(a.mask.toString(2).split('1').length-1)+' of 7</td><td>'+a.effort+' m</td>':'<td colspan="3">Infeasible</td>')+'</tr>';
+ }).join('');
+}
+function pick(i){site=i;show()}
+function move(x,y){pick(Math.min(400,Math.max(0,y))*W+Math.min(400,Math.max(0,x)))}
+$('mode').onchange=$('weather').onchange=()=>{mode=Number($('mode').value)+Number($('weather').value);show()};
+for(const id of ['region','close']){
+ const el=$(id);
+ el.onclick=e=>{
+  const b=el.getBoundingClientRect(),n=id==='region'?401:37;
+  const x=Math.floor(n*(e.clientX-b.left)/b.width),y=Math.floor(n*(e.clientY-b.top)/b.height);
+  if(n===401)move(x,y);else move(site%W+x-18,Math.floor(site/W)+y-18);
+ };
+ el.onkeydown=e=>{
+  if(!e.key.startsWith('Arrow'))return;
+  e.preventDefault();move(site%W+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),Math.floor(site/W)+(e.key==='ArrowDown')-(e.key==='ArrowUp'));
+ };
+}
+show();
+</script></html>

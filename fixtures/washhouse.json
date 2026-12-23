@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "scene_id": "willowbank-washhouse",
+  "revision": 1,
+  "location": "Willowbank Cookhouse",
+  "description": "In the washhouse off the cookhouse yard, an oak cabinet sits on skids across a doorway to the linen store. A candle burns below a spout. A tally is scratched into the wall beside the cistern valve.",
+  "ambient_light": false,
+  "objects": [
+    {
+      "id": "cabinet",
+      "name": "Oak cabinet",
+      "description": "An oak cabinet on skids.",
+      "weight_lb": 140,
+      "deferred": true
+    },
+    {
+      "id": "candle",
+      "name": "Candle",
+      "description": "A candle below a spout.",
+      "light": true,
+      "lit": true
+    },
+    {
+      "id": "valve",
+      "name": "Cistern valve",
+      "description": "A valve above the candle.",
+      "water_target": "candle"
+    },
+    {
+      "id": "mark",
+      "name": "Mark",
+      "description": "A tally scratched beside the valve.",
+      "needs_light": true
+    }
+  ],
+  "layout": {
+    "start_area": "wash-floor",
+    "areas": [
+      {
+        "id": "wash-floor",
+        "name": "Wash floor",
+        "x": 2,
+        "y": 2,
+        "width": 4,
+        "height": 6
+      },
+      {
+        "id": "linen-store",
+        "name": "Linen store",
+        "x": 9,
+        "y": 5,
+        "width": 5,
+        "height": 2
+      }
+    ],
+    "links": [
+      {
+        "from": "wash-floor",
+        "to": "linen-store",
+        "blocked_by": "cabinet"
+      }
+    ],
+    "entrances": [
+      {
+        "destination": "Willowbank",
+        "area": "wash-floor"
+      }
+    ],
+    "placements": [
+      {
+        "object": "cabinet",
+        "area": "wash-floor"
+      },
+      {
+        "object": "candle",
+        "area": "wash-floor"
+      },
+      {
+        "object": "valve",
+        "area": "wash-floor"
+      },
+      {
+        "object": "mark",
+        "area": "wash-floor"
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema_version":1,"scene_id":"east-jetty","revision":1,"location":"East Jetty",
+  "description":"A stone jetty points west toward the gravel bar.","ambient_light":true,
+  "objects":[{"id":"jetty","name":"Stone jetty","description":"The downstream face is sheltered."}],
+  "layout":{"start_area":"jetty","areas":[{"id":"jetty","name":"Stone jetty","x":1,"y":4,"width":10,"height":3}],
+    "links":[],"entrances":[{"destination":"Gravel Bar","area":"jetty"}],
+    "placements":[{"object":"jetty","area":"jetty"}]}
+}

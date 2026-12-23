@@ -1,0 +1,21 @@
+{
+  "name": "Rowan",
+  "level": 1,
+  "species": "half-elf",
+  "class": "rogue",
+  "background": "middle-ring-urchin",
+  "point_buy": [8, 15, 13, 12, 10, 14],
+  "ancestry_bonuses": ["dex", "con"],
+  "class_skills": ["stealth", "acrobatics", "investigation", "perception"],
+  "ancestry_skills": ["persuasion", "insight"],
+  "background_skills": ["sleight-of-hand", "deception"],
+  "expertise": ["sleight-of-hand", "deception"],
+  "copper": 1274,
+  "inventory": {
+    "Leather": 1, "Rapier": 1, "Dagger": 2, "Shortbow": 1, "Quiver": 1, "Arrows": 20,
+    "Traveler's Clothes": 1, "Forest-green Cloak": 1, "Thieves' Tools": 1, "Disguise Kit": 1,
+    "Black Hair Dye": 1, "Mirror, Steel": 1, "Identity Papers": 1, "Pouch": 1,
+    "Backpack": 1, "Bedroll": 1, "Mess Kit": 1, "Tinderbox": 1, "Torch": 5,
+    "Rations (1 day)": 5, "Waterskin": 1, "Rope, Hempen (50 feet)": 1
+  }
+}

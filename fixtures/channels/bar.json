@@ -1,0 +1,8 @@
+{
+  "schema_version":1,"scene_id":"gravel-bar","revision":1,"location":"Gravel Bar",
+  "description":"A white post marks a strip of gravel between the two channels.","ambient_light":true,
+  "objects":[{"id":"post","name":"White post","description":"A tide mark rings the base."}],
+  "layout":{"start_area":"strand","areas":[{"id":"strand","name":"Gravel strand","x":5,"y":1,"width":5,"height":9}],
+    "links":[],"entrances":[{"destination":"West Landing","area":"strand"},{"destination":"East Jetty","area":"strand"}],
+    "placements":[{"object":"post","area":"strand"}]}
+}

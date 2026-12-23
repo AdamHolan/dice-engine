@@ -1,0 +1,10 @@
+{
+  "location": "South Road",
+  "objects": [
+    {
+      "id": "hook",
+      "material": "iron",
+      "leverage": 4
+    }
+  ]
+}

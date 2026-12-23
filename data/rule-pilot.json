@@ -1,0 +1,653 @@
+{
+  "version": 1,
+  "definitions": [
+    {
+      "kind": "area-trigger-spell",
+      "id": "moonbeam",
+      "roll_timing": "after-each-save",
+      "pool_scope": "per-target",
+      "save_success": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "steps": [
+        {
+          "op": "select-area-targets"
+        },
+        {
+          "op": "area-saving-throws"
+        },
+        {
+          "op": "roll-pool"
+        },
+        {
+          "op": "resolve-area-damage"
+        }
+      ]
+    },
+    {
+      "kind": "area-trigger-spell",
+      "id": "insect-plague",
+      "roll_timing": "after-each-save",
+      "pool_scope": "per-target",
+      "pool": {"base_level": 5, "count": 4, "sides": 10, "per_slot": 1},
+      "save_success": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "steps": [
+        {"op": "select-area-targets"},
+        {"op": "area-saving-throws"},
+        {"op": "roll-pool"},
+        {"op": "resolve-area-damage"}
+      ]
+    },
+    {
+      "kind": "area-trigger-spell",
+      "id": "black-tentacles",
+      "roll_timing": "after-each-save",
+      "pool_scope": "per-target",
+      "pool": {"base_level": 4, "count": 3, "sides": 6, "per_slot": 0},
+      "save_success": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "steps": [
+        {"op": "select-area-targets"},
+        {"op": "area-saving-throws"},
+        {"op": "roll-pool", "when": "failed-save"},
+        {"op": "resolve-area-damage"},
+        {"op": "resolve-restraint"}
+      ]
+    },
+    {
+      "kind": "area-restraint-spell",
+      "id": "web",
+      "steps": [
+        {"op": "select-area-targets"},
+        {"op": "area-saving-throws"},
+        {"op": "resolve-restraint"}
+      ]
+    },
+    {
+      "kind": "area-restraint-spell",
+      "id": "entangle",
+      "steps": [
+        {"op": "select-area-targets"},
+        {"op": "area-saving-throws"},
+        {"op": "resolve-restraint"}
+      ]
+    },
+    {
+      "kind": "save-condition-spell",
+      "id": "hold-person",
+      "condition": "hold-person",
+      "save": "wisdom",
+      "repeat": "target-turn-end",
+      "targeting": "active-humanoid",
+      "cleanup": "on-save-or-source-end",
+      "steps": [
+        {"op": "saving-throw"},
+        {"op": "apply-save-condition"}
+      ]
+    },
+    {
+      "kind": "save-condition-spell",
+      "id": "hold-monster",
+      "condition": "hold-monster",
+      "save": "wisdom",
+      "repeat": "target-turn-end",
+      "targeting": "active-creature",
+      "cleanup": "on-save-or-source-end",
+      "steps": [
+        {"op": "saving-throw"},
+        {"op": "apply-save-condition"}
+      ]
+    },
+    {
+      "kind": "save-condition-spell",
+      "id": "phantasmal-killer",
+      "condition": "phantasmal-killer",
+      "save": "wisdom",
+      "repeat": "target-turn-end",
+      "targeting": "active-creature",
+      "cleanup": "on-save-or-source-end",
+      "repeat_damage": "after-failed-save",
+      "steps": [
+        {"op": "saving-throw"},
+        {"op": "apply-save-condition"}
+      ]
+    },
+    {
+      "kind": "save-condition-spell",
+      "id": "flesh-to-stone",
+      "condition": "flesh-to-stone",
+      "save": "constitution",
+      "repeat": "target-turn-end",
+      "targeting": "active-creature",
+      "cleanup": "on-save-or-source-end",
+      "progression": {
+        "successes_to_end": 3,
+        "failures_to_transition": 3,
+        "failure_transition": "petrified"
+      },
+      "steps": [
+        {"op": "saving-throw"},
+        {"op": "apply-save-condition"}
+      ]
+    },
+    {
+      "kind": "save-condition-spell",
+      "id": "hideous-laughter",
+      "condition": "hideous-laughter",
+      "save": "wisdom",
+      "repeat": "target-turn-end",
+      "targeting": "intelligence-over-4",
+      "cleanup": "on-save-or-source-end",
+      "damage_trigger_save": "advantage",
+      "steps": [
+        {"op": "saving-throw"},
+        {"op": "apply-save-condition"}
+      ]
+    },
+    {
+      "kind": "condition-lifecycle",
+      "id": "contagion",
+      "condition": "contagion",
+      "save": "constitution",
+      "repeat": "target-turn-end",
+      "targeting": "active-creature",
+      "cleanup": "on-save-or-expiry",
+      "duration": 604800,
+      "initial_attack": {"reach": "melee", "ability": "wisdom"},
+      "progression": {
+        "successes_to_end": 3,
+        "failures_to_transition": 3,
+        "failure_transition": "disease-selection",
+        "transition_outcomes": [
+          "blinding-sickness",
+          "filth-fever",
+          "flesh-rot",
+          "mindfire",
+          "seizure",
+          "slimy-doom"
+        ]
+      },
+      "disease_effects": {
+        "mindfire": {"turn_start": "confusion"},
+        "slimy-doom": {"on_damage": "stun-until-next-turn"}
+      },
+      "steps": [
+        {"op": "spell-attack"},
+        {"op": "apply-contagion", "when": "hit"}
+      ]
+    },
+    {
+      "kind": "area-condition-spell",
+      "id": "weird",
+      "condition": "weird",
+      "save": "wisdom",
+      "repeat": "target-turn-end",
+      "targeting": "active-creature",
+      "cleanup": "on-save-or-source-end",
+      "repeat_damage": "after-failed-save",
+      "steps": [
+        {"op": "select-area-targets"},
+        {"op": "area-saving-throws"},
+        {"op": "apply-save-condition"}
+      ]
+    },
+    {
+      "kind": "area-damage-spell",
+      "id": "burning-hands",
+      "roll_timing": "before-saves",
+      "pool_scope": "cast-shared",
+      "area": {"shape": "cone", "reach_feet": 15, "range_feet": 0},
+      "pool": {"base_level": 1, "count": 3, "sides": 6, "per_slot": 1},
+      "save_success": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "steps": [
+        {
+          "op": "spend-spell-slot"
+        },
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "roll-pool"
+        },
+        {
+          "op": "select-area-targets"
+        },
+        {
+          "op": "area-saving-throws"
+        },
+        {
+          "op": "resolve-area-damage"
+        }
+      ]
+    },
+    {
+      "kind": "area-damage-spell",
+      "id": "fireball",
+      "roll_timing": "before-saves",
+      "pool_scope": "cast-shared",
+      "area": {"shape": "burst", "reach_feet": 20, "range_feet": 150},
+      "pool": {"base_level": 3, "count": 8, "sides": 6, "per_slot": 1},
+      "save_success": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "steps": [
+        {
+          "op": "spend-spell-slot"
+        },
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "roll-pool"
+        },
+        {
+          "op": "select-area-targets"
+        },
+        {
+          "op": "area-saving-throws"
+        },
+        {
+          "op": "resolve-area-damage"
+        }
+      ]
+    },
+    {
+      "kind": "area-damage-spell",
+      "id": "flame-strike",
+      "roll_timing": "before-saves",
+      "pool_scope": "cast-shared",
+      "area": {"shape": "burst", "reach_feet": 10, "range_feet": 60},
+      "pool": {"base_level": 5, "count": 4, "sides": 6, "per_slot": 1},
+      "second_pool": {"count": 4, "sides": 6, "per_slot": 0},
+      "save_success": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "steps": [
+        {
+          "op": "spend-spell-slot"
+        },
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "roll-pool"
+        },
+        {
+          "op": "select-area-targets"
+        },
+        {
+          "op": "area-saving-throws"
+        },
+        {
+          "op": "resolve-area-damage"
+        }
+      ]
+    },
+    {
+      "kind": "attack-spell",
+      "id": "inflict-wounds",
+      "pool_scope": "cast-shared",
+      "steps": [
+        {
+          "op": "spend-spell-slot"
+        },
+        {
+          "op": "spell-attack"
+        },
+        {
+          "op": "roll-pool",
+          "when": "hit"
+        },
+        {
+          "op": "damage",
+          "when": "hit"
+        }
+      ]
+    },
+    {
+      "kind": "attack-spell",
+      "id": "fire-bolt",
+      "pool_scope": "cast-shared",
+      "steps": [
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "spell-attack"
+        },
+        {
+          "op": "roll-pool",
+          "when": "hit"
+        },
+        {
+          "op": "damage",
+          "when": "hit"
+        }
+      ]
+    },
+    {
+      "kind": "attack-spell",
+      "id": "ray-of-frost",
+      "pool_scope": "cast-shared",
+      "steps": [
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "spell-attack"
+        },
+        {
+          "op": "roll-pool",
+          "when": "hit"
+        },
+        {
+          "op": "damage",
+          "when": "hit"
+        },
+        {
+          "op": "apply-turn-condition",
+          "when": "hit",
+          "condition": "frost-slowed"
+        }
+      ]
+    },
+    {
+      "kind": "attack-spell",
+      "id": "shocking-grasp",
+      "pool_scope": "cast-shared",
+      "steps": [
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "spell-attack"
+        },
+        {
+          "op": "roll-pool",
+          "when": "hit"
+        },
+        {
+          "op": "damage",
+          "when": "hit"
+        },
+        {
+          "op": "apply-turn-condition",
+          "when": "hit",
+          "condition": "shocked"
+        }
+      ]
+    },
+    {
+      "kind": "attack-spell",
+      "id": "chill-touch",
+      "pool_scope": "cast-shared",
+      "steps": [
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "spell-attack"
+        },
+        {
+          "op": "roll-pool",
+          "when": "hit"
+        },
+        {
+          "op": "damage",
+          "when": "hit"
+        },
+        {
+          "op": "apply-turn-condition",
+          "when": "hit",
+          "condition": "healing-blocked"
+        }
+      ]
+    },
+    {
+      "kind": "attack-spell",
+      "id": "guiding-bolt",
+      "pool_scope": "cast-shared",
+      "steps": [
+        {
+          "op": "spend-spell-slot"
+        },
+        {
+          "op": "spell-attack"
+        },
+        {
+          "op": "roll-pool",
+          "when": "hit"
+        },
+        {
+          "op": "damage",
+          "when": "hit"
+        },
+        {
+          "op": "apply-turn-condition",
+          "when": "hit",
+          "condition": "guiding-mark"
+        }
+      ]
+    },
+    {
+      "kind": "save-spell",
+      "id": "poison-spray",
+      "pool_scope": "cast-shared",
+      "steps": [
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "saving-throw"
+        },
+        {
+          "op": "roll-pool",
+          "when": "failed-save"
+        },
+        {
+          "op": "damage",
+          "when": "failed-save"
+        }
+      ]
+    },
+    {
+      "kind": "save-spell",
+      "id": "sacred-flame",
+      "pool_scope": "cast-shared",
+      "steps": [
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "saving-throw"
+        },
+        {
+          "op": "roll-pool",
+          "when": "failed-save"
+        },
+        {
+          "op": "damage",
+          "when": "failed-save"
+        }
+      ]
+    },
+    {
+      "kind": "save-spell",
+      "id": "vicious-mockery",
+      "pool_scope": "cast-shared",
+      "steps": [
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "saving-throw"
+        },
+        {
+          "op": "roll-pool",
+          "when": "failed-save"
+        },
+        {
+          "op": "damage",
+          "when": "failed-save"
+        },
+        {
+          "op": "apply-turn-condition",
+          "when": "failed-save",
+          "condition": "mocked"
+        }
+      ]
+    },
+    {
+      "kind": "save-spell",
+      "id": "acid-splash",
+      "pool_scope": "cast-shared",
+      "steps": [
+        {
+          "op": "check-counterspell"
+        },
+        {
+          "op": "saving-throw"
+        },
+        {
+          "op": "roll-pool",
+          "when": "failed-save"
+        },
+        {
+          "op": "damage",
+          "when": "failed-save"
+        }
+      ]
+    },
+    {
+      "kind": "healing-ability",
+      "id": "second-wind",
+      "pool": {"count": 1, "sides": 10, "bonus": 0},
+      "steps": [{"op": "roll-pool"}, {"op": "heal"}]
+    },
+    {
+      "kind": "drink",
+      "id": "potion-of-healing",
+      "item": "Potion of Healing",
+      "pool": {"count": 2, "sides": 4, "bonus": 2},
+      "steps": [
+        {
+          "op": "roll-pool"
+        },
+        {
+          "op": "consume-item"
+        },
+        {
+          "op": "heal"
+        }
+      ]
+    },
+    {
+      "kind": "drink",
+      "id": "potion-of-greater-healing",
+      "item": "Potion of Greater Healing",
+      "pool": {"count": 4, "sides": 4, "bonus": 4},
+      "steps": [
+        {"op": "roll-pool"},
+        {"op": "consume-item"},
+        {"op": "heal"}
+      ]
+    },
+    {
+      "kind": "healing-spell",
+      "id": "cure-wounds",
+      "steps": [
+        {"op": "roll-pool"},
+        {"op": "heal"}
+      ]
+    },
+    {
+      "kind": "drink",
+      "id": "potion-of-superior-healing",
+      "item": "Potion of Superior Healing",
+      "pool": {"count": 8, "sides": 4, "bonus": 8},
+      "steps": [
+        {"op": "roll-pool"},
+        {"op": "consume-item"},
+        {"op": "heal"}
+      ]
+    },
+    {
+      "kind": "drink",
+      "id": "potion-of-supreme-healing",
+      "item": "Potion of Supreme Healing",
+      "pool": {"count": 10, "sides": 4, "bonus": 20},
+      "steps": [
+        {"op": "roll-pool"},
+        {"op": "consume-item"},
+        {"op": "heal"}
+      ]
+    },
+    {
+      "kind": "area-item",
+      "id": "slick-flask",
+      "item": "Slick Flask",
+      "profile": "slick-v1",
+      "duration": 60,
+      "dc": 30,
+      "range": 8,
+      "steps": [
+        {"op": "consume-item"},
+        {"op": "place-area"}
+      ]
+    },
+    {
+      "kind": "area-item",
+      "id": "trailmender-salve",
+      "item": "Trailmender Salve",
+      "profile": "slick-v1",
+      "duration": 18,
+      "dc": 14,
+      "range": 3,
+      "pool": {"count": 2, "sides": 4, "bonus": 2},
+      "steps": [
+        {"op": "roll-pool"},
+        {"op": "consume-item"},
+        {"op": "heal"},
+        {"op": "place-area"}
+      ]
+    },
+    {
+      "kind": "area-spell",
+      "id": "grease",
+      "duration": 60,
+      "profile": "slick-v1",
+      "steps": [
+        {
+          "op": "spend-spell-slot"
+        },
+        {
+          "op": "place-area"
+        }
+      ]
+    },
+    {
+      "kind": "area-exposure",
+      "id": "slick-v1",
+      "steps": [
+        {
+          "op": "dexterity-save"
+        },
+        {
+          "op": "apply-prone",
+          "when": "failed-save"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale • Environmental surveys</title>
+<style>
+*{box-sizing:border-box}body{max-width:1400px;margin:auto;padding:2.2vw;background:#112227;color:#f4ebd2;font:16px/1.45 system-ui}
+h1,h2{font:normal clamp(2rem,4vw,3.5rem) Georgia,serif;margin:.15em 0}h2{font-size:1.45rem}
+small{letter-spacing:.14em;color:#dab577;text-transform:uppercase}p{color:#c0d3cb;margin:.6em 0}
+nav,header{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0}header{justify-content:space-between}
+button,select,a{font:inherit;color:inherit;background:#1a353a;border:1px solid #487077;border-radius:6px;padding:7px 12px;text-decoration:none}
+button,select{cursor:pointer}button:hover,a:hover{border-color:#ffdc92}
+main{display:grid;grid-template-columns:1fr 1fr;gap:2vw}canvas{display:block;width:100%;cursor:crosshair}
+article{min-width:0}#ramp{display:inline-block;width:150px;height:10px;background:linear-gradient(90deg,#302956,#407773,#abc877,#ffdc86)}
+table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:.4em;border-bottom:1px solid #304b4f}td:first-child,th:first-child{text-align:left}
+strong{color:#ffda91}#legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media(max-width:690px){main{grid-template-columns:1fr}table{font-size:.82rem}}
+</style>
+<header><div><small>Sweetwater • C2b.2</small><h1>Ground conditions</h1></div><a id="terrain">Open terrain here ↗</a></header>
+<nav><label>Survey <select id="seed"></select></label><label>Radius <select id="radius"><option value="1">1 km</option><option value="2">2 km</option><option value="3">3 km</option><option value="4">4 km</option><option value="6">6 km</option></select></label><button id="oak">Oak A</button><button id="other">Oak B</button><button id="port">Eastern town</button><button id="storm">Compare wet spell</button></nav>
+<div id="legend">0 <span id="ramp"></span> 100 · Blue marks water and marsh · North up · 50 × 50 km</div>
+<main>
+<article><h2><select aria-label="Left map" id="left"></select> <span id="lscore"></span></h2><canvas id="a" width="401" height="401" tabindex="0" aria-label="Left survey"></canvas><p id="ldesc"></p></article>
+<article><h2><select aria-label="Right map" id="right"></select> <span id="rscore"></span></h2><canvas id="b" width="401" height="401" tabindex="0" aria-label="Right survey"></canvas><p id="rdesc"></p></article>
+</main>
+<p>Click either map or use arrow keys. The ring marks the selected radius. Compare the same coordinates across seeds. Place shortcuts return to seed 7.</p>
+<h2 id="location"></h2>
+<p id="samples"></p>
+<table><thead><tr><th>Index / 100</th><th>Point</th><th id="area">Within 1 km</th><th>Region</th></tr></thead><tbody id="rows"></tbody></table>
+<p>Means exclude mapped water and marsh. Scores are relative indices. Flood exposure is not a probability. The wet spell changes moisture, flood exposure and walking difficulty only. Forest maturity is an estimate, with no elapsed history. Ambient magic is uniform.</p>
+<script>
+const maps=__HABITATS__;
+const labels=['Moisture','Soil fertility','Forest maturity','Flood exposure','Timber','Surface stone','Walking difficulty','Field potential','Magic collection','Wet · moisture','Wet · flood exposure','Wet · walking difficulty'];
+const notes=['Retention, slope, catchment, canopy and water access.','Soil quality before clearing or flood penalties.','Stand development from growing conditions and disturbance.','Relative exposure along drainage paths and in depressions.','Mature cover available locally.','Rock exposure from patchy geology and steeper slopes.','Higher values mean harder walking through vegetation, steep or wet ground.','Fertility adjusted for growing conditions, clearing, floods and grade.','Living collection from cover and maturity under constant ambient supply.','Additional moisture under the wet scenario.','Extra runoff and water accumulation in a wet spell.','Walking difficulty during the same wet spell.'];
+const $=id=>document.getElementById(id),W=401,N=W*W;
+const opts=names=>names.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
+$('seed').innerHTML=opts(maps.map((_,i)=>'Seed '+i));
+$('left').innerHTML=$('right').innerHTML=opts(labels);
+$('left').value='3';$('right').value='7';
+const colours=[[48,41,86],[64,119,115],[171,200,119],[255,220,134]];
+const ramp=Array.from({length:101},(_,v)=>{
+ const f=v*.03,j=Math.min(2,Math.floor(f));
+ return colours[j].map((c,k)=>Math.round(c+(colours[j+1][k]-c)*(f-j)));
+});
+const water=[null,[88,161,194],[46,129,185],[48,128,185],[22,76,122],[100,166,183]];
+let radius=8,x=200,y=192,seed=-1,data;
+function paint(id,k){
+ const ctx=$(id).getContext('2d'),img=ctx.createImageData(W,W);
+ for(let i=0;i<N;i++){
+  const rgb=water[data[i]]||ramp[data[N+i*12+k]];
+  for(let c=0;c<3;c++)img.data[i*4+c]=rgb[c];
+  img.data[i*4+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+ ctx.fillStyle='#12212b';ctx.fillRect(8,378,90,19);
+ ctx.fillStyle='#fff3ce';ctx.fillText('10 km',13,389);ctx.fillRect(13,391,80,2);
+ for(const [width,c] of [[2.5,'#151926'],[1,'#fff']]){
+  ctx.strokeStyle=c;ctx.lineWidth=width;ctx.beginPath();ctx.arc(x+.5,y+.5,radius,0,Math.PI*2);ctx.stroke();
+ }
+ ctx.fillRect(x-1,y-1,3,3);
+}
+function show(){
+ $('area').textContent='Within '+radius/8+' km';
+ const p=y*W+x, sums=labels.map(()=>0);
+ let n=0,total=0;
+ for(let j=Math.max(0,y-radius);j<=Math.min(W-1,y+radius);j++)
+  for(let i=Math.max(0,x-radius);i<=Math.min(W-1,x+radius);i++){
+   if((i-x)**2+(j-y)**2>radius*radius)continue;
+   total++;
+   const q=j*W+i;if(data[q])continue;
+   n++;for(let k=0;k<12;k++)sums[k]+=data[N+q*12+k];
+  }
+ const avg=k=>n?(sums[k]/n).toFixed(1):'—';
+ $('terrain').href='region.html#'+[seed,x/8,y/8].join(',');
+ $('location').textContent=x/8+' km east · '+y/8+' km south · '+['Land','Stream','River','Lake','Sweetwater','Marsh'][data[p]];
+ $('samples').textContent=n+' of '+total+' samples on land · terrain '+maps[seed].parent.slice(0,12);
+ $('rows').innerHTML=labels.map((label,k)=>'<tr><td>'+label+'</td><td>'+(data[p]?'—':data[N+p*12+k])+'</td><td>'+avg(k)+'</td><td>'+maps[seed].avg[k]+'</td></tr>').join('');
+ for(const [control,canvas,prefix] of [['left','a','l'],['right','b','r']]){
+  const k=+$(control).value;paint(canvas,k);
+  $(prefix+'score').textContent=avg(k)+' local';
+  $(prefix+'desc').textContent=notes[k];
+ }
+}
+function visit(s,east,south){
+ x=east*8;y=south*8;
+ if(s!==seed){
+  seed=s;$('seed').value=String(s);
+  const raw=atob(maps[s].data);
+  data=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i);
+ }
+ show();
+}
+$('radius').onchange=()=>{radius=8*Number($('radius').value);show()};
+$('oak').onclick=()=>visit(7,25,24);
+$('other').onclick=()=>visit(7,26.25,23.75);
+$('port').onclick=()=>visit(7,37.375,29);
+$('seed').onchange=()=>visit(+$('seed').value,x/8,y/8);
+$('left').onchange=$('right').onchange=show;
+$('storm').onclick=()=>{
+ const k=+$('left').value,base=({0:0,3:3,6:6,9:0,10:3,11:6})[k]??6;
+ $('left').value=String(base);$('right').value=String(({0:9,3:10,6:11})[base]);show();
+};
+const bound=v=>Math.max(0,Math.min(W-1,v));
+for(const c of [$('a'),$('b')]){
+ c.onclick=e=>{
+  const b=c.getBoundingClientRect();
+  x=bound(Math.floor(W*(e.clientX-b.left)/b.width));y=bound(Math.floor(W*(e.clientY-b.top)/b.height));show();
+ };
+ c.onkeydown=e=>{
+  if(!e.key.startsWith('Arrow'))return;
+  e.preventDefault();x=bound(x+(e.key==='ArrowRight')-(e.key==='ArrowLeft'));y=bound(y+(e.key==='ArrowDown')-(e.key==='ArrowUp'));show();
+ };
+}
+visit(7,25,24);
+</script></html>

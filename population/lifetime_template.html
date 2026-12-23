@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale · Eighty years of recognition</title>
+<style>
+body{max-width:1000px;margin:3% auto;padding:0 4%;background:#102526;color:#f5edda;font:16px/1.55 system-ui}
+h1,h2{font:40px Georgia;margin:8px 0}h2{font-size:26px}small,a{color:#afd1c9}
+select{background:#193436;color:inherit;padding:7px;font:inherit;border:1px solid #567d78;border-radius:5px}
+section{background:#173233;padding:16px;margin:16px 0;border-radius:10px}
+svg{width:100%;display:block}text{fill:#dbe7db;font:15px system-ui}
+strong,.gold{color:#ffce7a}.mint{color:#94e0cd}table{width:100%;font-variant-numeric:tabular-nums;text-align:right;border-collapse:collapse}
+td,th{border-bottom:1px solid #355758;padding:7px}th:first-child,td:first-child{text-align:left}
+input{width:100%;accent-color:#ffce7a}.picked{background:#204245}
+@media(max-width:620px){td,th{padding:4px;font-size:12px}section{padding:8px}}
+</style>
+<small>TREEDALE &nbsp; / &nbsp; LIFETIME STUDY</small>
+<h1>Eighty years of recognition</h1>
+<p>2,048 residents share a first year of encounters. Then one population stays home. In the other, paired towns exchange three households each year.</p>
+<select id="world" aria-label="Population"><option value="settled">Settled</option><option value="mobile">Households move annually</option></select>
+<select id="model" aria-label="Alternative policy"></select>
+<section><h2>Lasting records per resident</h2>
+<span class="mint">━ Permanent</span> &nbsp; <span id="legend" class="gold"></span>
+<div id="graph"></div>
+<label id="caption" for="year"></label><input type="range" id="year" min="1" max="80" value="80">
+<table><thead><tr><th>Retention</th><th>Records</th><th>Dormant</th><th>Same daily choice</th><th>Same reunion wins</th></tr></thead><tbody id="rows"></tbody></table>
+<small>Counts per person at year end. Percentages cover all days through the slider year. A reunion win occurs when recognising an acquaintance with a faded score decides the preferred contact. Caps apply only to dormant records. Active records stay.</small></section>
+<h2>When did a lasting tie first matter?</h2>
+<p id="sample"></p><div id="bar"></div><p id="labels"></p>
+<small>Each test disables permanent recognition of one peer for one resident, keeping encounters fixed. The sample uses the full 80 years regardless of slider setting. Effects can overlap. <a href="LIFETIME.md">Method and limits</a></small>
+<script>
+const data=__DATA__,el=id=>document.getElementById(id),names={permanent:'Permanent',current:'Active only',one_year:'1 year dormant',five_years:'5 years dormant',cap8:'Keep 8 dormant',cap32:'Keep 32 dormant',cap64:'Keep 64 dormant'};
+el('model').innerHTML=Object.keys(names).slice(1).map(k=>'<option value="'+k+'" '+(k==='cap32'?'selected':'')+'>'+names[k]+'</option>').join('');
+const pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'—',fmt=x=>x.toLocaleString('en-US');
+function show(){
+ const d=data[el('world').value],series=d.series,m=el('model').value,year=Number(el('year').value);
+ const x=i=>52+9*i,top=Math.ceil(series.permanent.at(-1).records/2048/20)*20,y=v=>250-220*v/top;
+ let svg='<svg viewBox="0 0 800 285" role="img" aria-label="Records per person by year">';
+ for(let j=0;j<=4;j++){
+ const v=top*j/4;
+ svg+='<path d="M52 '+y(v)+'h720" stroke="#3b5658"/><text x="42" y="'+(y(v)+5)+'" text-anchor="end">'+v+'</text>'}
+ for(let i=0;i<=80;i+=10)svg+='<text x="'+x(i)+'" y="276" text-anchor="middle">'+i+'</text>';
+ svg+='<path stroke="#ebe8d2" stroke-dasharray="3 3" d="M'+x(year)+' 30V250"/>';
+ for(const k of ['permanent',m]){
+ const color=k===m?'#ffce7a':'#94e0cd';
+ svg+='<polyline fill="none" stroke="'+color+'" stroke-width="3" points="'+series[k].map((r,j)=>x(j+1)+','+y(r.records/2048)).join(' ')+'"/><circle r="5" fill="'+color+'" cx="'+x(year)+'" cy="'+y(series[k][year-1].records/2048)+'"/>';
+ }
+ el('graph').innerHTML=svg+'</svg>';el('legend').textContent='━ '+names[m];
+ el('caption').textContent='Year '+year+' of 80';
+ const total=(k,v)=>series[k].slice(0,year).reduce((a,r)=>a+r[v],0);
+ el('rows').innerHTML=Object.keys(names).map(k=>{
+ const r=series[k][year-1];
+ return '<tr class="'+(k===m?'picked':'')+'"><td>'+names[k]+'</td><td>'+(r.records/2048).toFixed(1)+'</td><td>'+(r.dormant/2048).toFixed(1)+'</td><td>'+pct(total(k,'same'),year*2048*360)+'</td><td>'+pct(total(k,'matches'),total('permanent','decisions'))+'</td></tr>';
+ }).join('');
+ const sum=k=>d.sample.reduce((a,r)=>a+r[k],0),all=sum('records'),unused=sum('unchanged'),late=sum('late'),early=all-unused-late;
+ el('sample').textContent=fmt(all)+' directed memories tested individually across 64 residents. Some first changed a daily choice more than five years after promotion.';
+ el('bar').innerHTML='<div style="display:flex;height:20px">'+[early,late,unused].map((v,j)=>'<div style="width:'+100*v/all+'%;background:'+['#94e0cd','#ffce7a','#81969e'][j]+'"></div>').join('')+'</div>';
+ el('labels').innerHTML='<span class="mint">Within five years · '+pct(early,all)+'</span> &nbsp; <span class="gold">Later · '+pct(late,all)+'</span> &nbsp; No observed effect · '+pct(unused,all);
+}
+el('world').onchange=el('model').onchange=el('year').oninput=show;show();
+</script></html>

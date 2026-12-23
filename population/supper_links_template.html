@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale · Who hears the rumour?</title>
+<style>
+body{max-width:1180px;margin:3% auto;padding:0 3%;background:#102526;color:#efe9d6;font:16px/1.55 system-ui}
+small,a{color:#afceca}h1,h2{font:40px Georgia;margin:10px 0}h2{font-size:24px}
+select{border:1px solid #56827d;border-radius:6px;padding:7px;margin:3px;background:#183437;color:inherit;font:inherit}
+main{display:grid;grid-template-columns:1fr 1fr;gap:22px}section{min-width:0}
+table{width:100%;table-layout:fixed;font-variant-numeric:tabular-nums;border-spacing:3px;text-align:center;font-size:14px}
+td{height:34px;background:#193436;border-radius:3px}th{font-weight:600}.gold,b{color:#ffcf81}.mint{color:#98ebce}
+header{margin:12px 0;padding:12px;background:#193536;border-radius:6px}
+@media(max-width:900px){main{grid-template-columns:1fr}td{font-size:12px;height:28px}}
+</style>
+<small>C6 &nbsp; / &nbsp; TREEDALE FOUNDING STUDY</small>
+<h1>Who hears the rumour?</h1>
+<p>Same diners and daily decisions. On the left, diners can meet anyone attending supper. On the right, they can meet only diners at their own site.</p>
+<select id="layout" aria-label="Founding layout"></select>
+<select id="rule" aria-label="Site selection"><option value="shared">At least two homes</option><option value="fast">Maximize travel savings</option></select>
+<select id="seed" aria-label="Population"></select>
+<header id="site"></header>
+<select id="mix" aria-label="Contact opportunities"><option value="mixed">Supper + other activities</option><option value="only">Supper only</option></select>
+<select id="metric" aria-label="Matrix"><option value="news">Rumour recipients</option><option value="links">Learned contacts</option></select>
+<p id="hint"></p>
+<main><section id="left"></section><section id="right"></section></main>
+<p><span class="mint">Mint labels · Common</span> &nbsp; <span class="gold">Gold labels · Second site</span>. Brighter cells mean higher counts. Hover for details.</p>
+<small>Each resident starts one independent rumour after 60 days. Reach counts other recipients within ten days, summed across origins. A person can receive different rumours. Other activities add encounters during study, lectures and expeditions. Numbers average the selected populations. <a href="supper.html">Explore the original C5 sites</a></small>
+<script>
+const data=__REPORT__,el=id=>document.getElementById(id);
+el('layout').innerHTML=data.map(d=>'<option>'+(d.detail===42?'Control ':'Forest ')+d.detail+' · '+d.order+'</option>').join('');
+el('seed').innerHTML='<option>Mean of six populations</option>'+data[0].shared.rows.map(r=>'<option>Population '+r.seed+'</option>').join('');
+function show(){
+ const d=data[el('layout').selectedIndex],caseData=d[el('rule').value],k=el('seed').selectedIndex;
+ const rows=k?[caseData.rows[k-1]]:caseData.rows,metric=el('metric').value;
+ const keys=el('mix').value==='mixed'?['mixedPool','mixedSplit']:['pooled','split'];
+ const avg=fn=>rows.reduce((s,r)=>s+fn(r),0)/rows.length,fmt=x=>x.toFixed(k?0:1);
+ const group=caseData.users,ids=[...group,...Object.keys(d.sizes).map(Number).filter(h=>!group.includes(h))];
+ const label=h=>'<th class="'+(group.includes(h)?'gold':'mint')+'">H'+h+'</th>';
+ el('site').innerHTML='Second site · <b>H'+group.join(', H')+'</b> · Multiple homes attended on <b>'+fmt(avg(r=>r.days))+' / 60 days</b> · '+(avg(r=>r.walk)/3600).toFixed(1)+' settlement hours walking to supper and back';
+ el('hint').textContent=metric==='news'?'Read across a row to see which homes heard rumours started by that household. Diagonal cells count other members of the same home.':'Read across a row to see where each household’s strongest learned contacts live. Each resident can retain one active learned contact.';
+ const value=(key,i,j)=>avg(r=>r[key][metric][i-1][j-1]);
+ const max=Math.max(1,...keys.flatMap(key=>ids.flatMap(i=>ids.map(j=>value(key,i,j)))));
+ keys.forEach((key,index)=>{
+   const stat=name=>fmt(avg(r=>r[key][name]));
+   let html='<h2>'+(index?'Separate supper sites':'One pool of diners')+'</h2><b>'+stat('cross')+'</b> cross-group recipients · '+stat('reach')+' total<br>'+stat('learned')+' learned contacts · '+stat('repeats')+' repeat encounters<table><tr><th>↓ →</th>'+ids.map(label).join('')+'</tr>';
+   for(const i of ids){
+     html+='<tr>'+label(i);
+     for(const j of ids){
+       const v=value(key,i,j);
+       html+='<td title="H'+i+' to H'+j+' · '+fmt(v)+'" style="background:rgba(61,175,152,'+(.06+.6*Math.sqrt(v/max))+')">'+(v?fmt(v):'·')+'</td>';
+     }
+     html+='</tr>';
+   }
+   el(index?'right':'left').innerHTML=html+'</table>';
+ });
+}
+for(const id of ['layout','seed','rule','metric','mix'])el(id).onchange=show;
+show();
+</script></html>

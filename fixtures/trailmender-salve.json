@@ -1,0 +1,16 @@
+{
+  "kind": "area-item",
+  "id": "trailmender-salve",
+  "item": "Trailmender Salve",
+  "profile": "slick-v1",
+  "duration": 18,
+  "dc": 14,
+  "range": 3,
+  "pool": {"count": 2, "sides": 4, "bonus": 2},
+  "steps": [
+    {"op": "roll-pool"},
+    {"op": "consume-item"},
+    {"op": "heal"},
+    {"op": "place-area"}
+  ]
+}

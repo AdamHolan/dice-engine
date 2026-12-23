@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "scene_id": "vessel-chamber",
+  "revision": 1,
+  "location": "Genie's Vessel Interior",
+  "description": "Pale light follows the curve of a circular wall. A low table stands beside a heap of cushions. On the table, a small lamp burns.",
+  "ambient_light": true,
+  "objects": [
+    {"id":"table","name":"Low table","description":"A round table with a shallow rim.","weight_lb":18,"deferred":true},
+    {"id":"cushions","name":"Cushions","description":"A pile of deep, soft cushions.","weight_lb":8,"deferred":true},
+    {"id":"lamp","name":"Small lamp","description":"A small lamp in a brass dish.","light":true,"lit":true}
+  ],
+  "layout":{
+    "start_area":"chamber",
+    "areas":[{"id":"chamber","name":"Circular chamber","x":4,"y":1,"width":8,"height":8}],
+    "entrances":[],
+    "links":[],
+    "placements":[{"object":"table","area":"chamber"},{"object":"cushions","area":"chamber"},{"object":"lamp","area":"chamber"}]
+  }
+}

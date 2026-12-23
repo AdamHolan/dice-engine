@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale • The first harvest</title>
+<style>
+*{box-sizing:border-box}body{max-width:1460px;margin:auto;padding:2vw;background:#112428;color:#f9efd8;font:16px/1.45 system-ui}
+h1,h2{font:normal clamp(2rem,4vw,3.5rem) Georgia,serif;margin:.12em 0}h2{font-size:1.45rem}
+small{letter-spacing:.14em;color:#dbb574;text-transform:uppercase}p,details{color:#c2d4cc;margin:.65em 0}
+nav,header{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:10px 0}header{justify-content:space-between}
+button,select,a{font:inherit;color:inherit;background:#1e383c;border:1px solid #527075;border-radius:5px;text-decoration:none;padding:7px 10px;cursor:pointer}
+button:hover,a:hover,button[aria-pressed=true]{border-color:#ffdc91;background:#394d46}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(470px,.93fr);gap:2vw}
+canvas{width:100%;display:block;max-width:78vh;margin:auto;image-rendering:pixelated}
+strong{color:#ffda94}aside{background:#192f33;padding:16px;border-radius:9px;align-self:start}
+input{accent-color:#edc475;vertical-align:middle}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:.42em .15em;border-bottom:1px solid #374c4f}td:first-child,th:first-child{text-align:left}
+td button{font-size:.94em;padding:5px}i{display:inline-block;width:12px;height:12px;margin:0 4px 0 8px}
+label.range{display:grid;grid-template-columns:1.4fr 1fr 60px;gap:6px;margin:.6em 0}
+output{text-align:right;color:#ffda94}#key{font-size:.9em}#result{font-size:1.1em}
+@media(max-width:940px){main{grid-template-columns:1fr}body{padding:4vw}aside{padding:10px}table{font-size:.85rem}input{max-width:25vw}}
+</style>
+<header><div><small>Seed 7 · C2b.6 · Woodland agriculture</small><h1>The first harvest</h1></div><a href="glade.html">Inspect the woods ↗</a></header>
+<nav><select id="seed" aria-label="Local detail"><option value="0">Detail 7</option><option value="1">Detail 8</option><option value="2">Detail 9</option></select>
+<label>Scout for clearings <select id="radius"><option value="0">750 m</option><option value="1" selected>1 km</option><option value="2">1.25 km</option><option value="3">1.5 km</option></select></label>
+<label>Area cap <select id="area"><option value="0">21.875 ha</option><option value="1">12 ha</option></select></label>
+<label><input type="checkbox" id="route" checked> Route to largest opening</label><label><input type="checkbox" id="core"> Largest interior</label></nav>
+<main><section>
+<canvas id="map" width="802" height="802" aria-label="Two kilometres square centred on the Oak"></canvas>
+<p id="key"><i style="background:#ffda77"></i>Open <i style="background:#93d8a1"></i>Gaps <i style="background:#a799df"></i>Under crowns <i style="background:#f18468"></i>Thinned trees</p>
+<p>★ Oak site · Pale outlines show the proposed fields. Home stands and the Oak reserve are protected. North is up. Each side spans 2 km.</p>
+<p id="patch"></p>
+</section><aside>
+<small>Compare five strategies</small>
+<table><thead><tr><th>Show on map</th><th>Ha</th><th>Walk</th><th>Fed*</th><th>Need*</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="result"></p><p id="layout"></p>
+<h2>Harvest assumptions</h2>
+<label class="range">Founders<input id="people" type="range" min="70" max="100" value="85"><output id="peopleOut"></output></label>
+<label class="range">People per open ha<input id="yield" type="range" min="1" max="15" step=".5" value="5"><output id="yieldOut"></output></label>
+<label class="range">Gap yield<input id="gap" type="range" min="0" max="100" step="5" value="65"><output id="gapOut"></output></label>
+<label class="range">Shade yield<input id="shade" type="range" min="0" max="100" step="5" value="30"><output id="shadeOut"></output></label>
+<p>* Fed estimates annual food equivalents. Need is the break-even people per open hectare for this population. All yield values are hypothetical. Walk is the mean one-way route length from the Oak.</p>
+<details><summary>How the plans work</summary>
+<p>Reserved clearings use only connected openings of at least 0.1 ha in the original field areas. Woodland plots also cultivate gaps and shade in those areas. Selective thinning removes up to a tenth of field trees, keeping large trees and mature stands.</p>
+<p>Nearby clearings search reachable woodland within the scout limit. Mixed cultivation adds woodland plots from the original fields without counting any sample twice. The scout limit only changes the search for new openings. The mixed plan and 12 ha cap prioritize open, then gap, then shade samples with shorter walks first within each group. Thinning happens before the cap.</p>
+<p>These trials assume established crops. They omit establishment time, labour, soil variation, losses, foraging and spell effects. The projected harvest is a sensitivity test.</p></details>
+</aside></main>
+<script>
+const report=__TRIALS__,W=401,N=W*W,$=id=>document.getElementById(id);
+let choice=4,seed=-1,land;
+function bytes(s){
+ const b=atob(s),v=new Uint8Array(b.length);
+ for(let i=0;i<b.length;i++)v[i]=b.charCodeAt(i);
+ return v;
+}
+function scenario(){
+ const m=report.maps[+$('seed').value],t=m.trials[+$('radius').value];
+ return [m,t];
+}
+function measure(m){return +$('area').value?m.small:m}
+function render(){
+ const [m,t]=scenario(),plan=t.options[choice],active=measure(plan);
+ if(seed!==m.seed){seed=m.seed;land=bytes(report.display[seed-7])}
+ const mask=new DataView(bytes(plan.mask).buffer),cat=new Uint8Array(N);
+ for(let j=0;j<active.counts.reduce((a,b)=>a+b,0);j++)cat[mask.getUint32(j*5,true)]=mask.getUint8(j*5+4);
+ if($('core').checked)for(const i of t.core)cat[i]=4;
+ const c=$('map').getContext('2d'),img=c.createImageData(802,802);
+ const colors=[null,[255,218,119],[147,216,161],[167,153,223],[255,255,255]];
+ for(let i=0;i<N;i++){
+  const f=land[N+i]/100,zone=land[N*3+i],x=i%W,y=Math.floor(i/W);
+  const edge=zone===2&&[i-1,i+1,i-W,i+W].some(j=>land[3*N+j]!==2);
+  const rgb=choice===2&&land[N*2+i]?[241,132,104]:colors[cat[i]]||(land[i]?[76,161,195]:zone===1?[107,93,75]:[77-49*f,111-51*f,81-30*f]);
+  for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){
+   const p=((2*y+dy)*802+2*x+dx)*4;
+   img.data[p]=rgb[0];img.data[p+1]=rgb[1];img.data[p+2]=rgb[2];img.data[p+3]=255;
+   if(edge&&!dx&&!dy)img.data.set([247,230,186],p);
+  }
+ }
+ c.putImageData(img,0,0);
+ if($('route').checked){
+  for(const [color,width] of [['#18282b',5],['#fff9ef',2]]){
+   c.lineWidth=width;c.strokeStyle=color;c.beginPath();
+   t.route.forEach((i,k)=>{const x=i%W*2+1,y=Math.floor(i/W)*2+1;k?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
+  }
+ }
+ c.font='bold 28px system-ui';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#102328';
+ c.strokeText('★',401,410);c.fillStyle='#ffdf87';c.fillText('★',401,410);
+ c.fillStyle='#102328';c.fillRect(12,749,220,44);c.fillStyle='#fff';c.fillRect(22,782,200,3);c.font='16px system-ui';c.fillText('500 m',122,773);
+ $('patch').textContent=t.patches+' nearby openings of at least 0.1 ha. Largest within scout range '+(t.largest/400).toFixed(2)+' ha. Largest inside original fields '+(m.localMax/400).toFixed(2)+' ha. Removing a 5 m margin from the largest nearby patch leaves '+t.pieces+' interior pieces. Largest interior (white overlay) '+(t.core.length/400).toFixed(2)+' ha.';
+ update();
+}
+function update(){
+ const t=scenario()[1],people=+$('people').value,base=+$('yield').value;
+ for(const id of ['people','yield','gap','shade'])$(id+'Out').textContent=$(id).value+(['gap','shade'].includes(id)?'%':'');
+ $('rows').innerHTML=t.options.map((option,k)=>{
+  const m=measure(option),[a,b,c]=m.counts,eq=(a+b*$('gap').value/100+c*$('shade').value/100)/400;
+  const fed=eq*base,need=eq?(people/eq).toFixed(2):'—';
+  if(k===choice){
+   $('result').textContent=report.names[k]+' · '+(fed>=people?'surplus of ':'shortfall of ')+Math.abs(fed-people).toFixed(1)+' annual food equivalents.';
+   $('layout').textContent=[a,b,c].map(n=>(n/400).toFixed(2)).join(' / ')+' ha open, gap and shade. '+m.cut+' trees removed.';
+  }
+  return '<tr><td><button aria-pressed="'+(k===choice)+'" onclick="pick('+k+')">'+report.names[k]+'</button></td><td>'+((a+b+c)/400).toFixed(2)+'</td><td>'+(m.walk===null?'—':m.walk+' m')+'</td><td>'+fed.toFixed(1)+'</td><td>'+need+'</td></tr>';
+ }).join('');
+}
+function pick(k){choice=k;render()}
+for(const id of ['people','yield','gap','shade'])$(id).oninput=update;
+for(const id of ['seed','radius','area','route','core'])$(id).onchange=render;
+render();
+</script></html>

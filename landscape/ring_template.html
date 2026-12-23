@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale · Around the Oak</title>
+<style>
+body{margin:3% auto;padding:0 4%;max-width:1060px;background:#102627;color:#efe8ce;font:16px/1.5 system-ui}
+h1{font:42px Georgia;margin:0}h2{font:23px Georgia;margin:10px 0}
+section{display:grid;grid-template-columns:1fr 1fr;gap:15px}article{background:#193536;padding:14px;border-radius:12px}
+svg{display:block;width:100%;background:#122c2d}text{font:10px system-ui;text-anchor:middle;fill:#102627}
+select,button{font:inherit;padding:6px;background:#234849;color:#fff2cf;border:1px solid #648483;border-radius:5px}
+b,a{color:#ffd080}small{color:#afcfc3}nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media(max-width:660px){section{grid-template-columns:1fr}}
+</style>
+<small>TREEDALE &nbsp; / &nbsp; C3 &nbsp; · &nbsp; FOUNDING STUDY</small>
+<h1>Around the Oak</h1>
+<p>Same trees, destinations and arrival order. Only the pull toward each household’s inherited neighbourhood changes.</p>
+<nav><select id="forest" aria-label="Forest"><option>Forest 7</option><option>Forest 8</option><option>Forest 9</option></select>
+<select id="trial" aria-label="Arrival order"></select><button id="next">Next order →</button>
+<select id="rule" aria-label="Ring definition"><option>20% spread · 90° gap</option><option>30% spread · 120° gap</option><option>Match forest 7 forward or better</option></select></nav>
+<p id="stats"></p><section><article id="original"></article><article id="free"></article></section>
+<p id="order"></p>
+<p><b>Gold</b> marks the Oak. Each square represents a 25 m home reservation, labelled by household. Guide circles are 50 m apart. The two maps share a scale within each pair. North is up.</p>
+<small>Spread measures the standard deviation of home distances divided by their mean. Gap measures the widest empty angle seen from the Oak. A layout must meet both limits. Counts exclude the two atlas orders. These are variations of one founding site. <a href="settlement.html">Original terrain atlas</a></small>
+<script>
+const data=__DATA__, el=id=>document.getElementById(id);
+el('trial').innerHTML=['Atlas forward','Atlas reverse',...Array.from({length:100},(_,i)=>'Shuffle '+(i+1))].map(t=>'<option>'+t+'</option>').join('');
+function show(){
+ const rows=data[el('forest').selectedIndex],row=rows[el('trial').selectedIndex],ref=data[0][0].original;
+ const [cv,gap]=[[.2,90],[.3,120],[ref.cv,ref.gap]][el('rule').selectedIndex];
+ const pass=m=>m.cv<=cv&&m.gap<=gap;
+ const n=k=>rows.slice(2).filter(r=>pass(r[k])).length;
+ const extent=Math.max(120,row.original.far+20,row.free.far+20);
+ el('stats').innerHTML='Of 100 shuffled orders, <b>'+n('original')+'</b> met both limits with neighbourhoods and <b>'+n('free')+'</b> without them.';
+ el('order').textContent='Arrival order   H'+row.order.join(' → H');
+ for(const k of ['original','free']){
+  const m=row[k];
+  let svg='<svg viewBox="'+[-extent,-extent,extent*2,extent*2].join(' ')+'">';
+  for(let r=50;r<extent;r+=50)svg+='<circle r="'+r+'" stroke="#416260" fill="none"/>';
+  svg+='<circle r="10" fill="#ffd080"/>';
+  m.points.forEach(([x,y],i)=>svg+='<g transform="translate('+x+' '+y+')"><rect x="-12.5" y="-12.5" width="25" height="25" rx="2" stroke="#102627" fill="#a8dcc2"/><text y="3">H'+row.order[i]+'</text></g>');
+  el(k).innerHTML='<h2>'+(k==='free'?'Free placement':'Inherited neighbourhoods')+'</h2>'+svg+'</svg><p>'+m.near+'–'+m.far+' m from Oak · <b>'+(pass(m)?'Meets limits':'Outside limits')+'</b></p>Spread '+(100*m.cv).toFixed(1)+'% · Largest gap '+m.gap.toFixed(1)+'°';
+ }
+}
+for(const k of ['trial','forest','rule'])el(k).onchange=show;
+el('next').onclick=()=>{el('trial').selectedIndex=(el('trial').selectedIndex+1)%102;show()};
+show();
+</script></html>

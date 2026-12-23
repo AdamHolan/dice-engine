@@ -1,0 +1,16 @@
+{
+  "profile": "dao-v13",
+  "level": 3,
+  "point_buy": [8, 14, 14, 8, 12, 15],
+  "bonuses": {"custom_lineage_cha": 2, "fey_touched_cha": 1},
+  "class_skills": ["deception", "intimidation"],
+  "background_skills": ["insight", "persuasion"],
+  "lineage_choice": "darkvision",
+  "invocations": ["agonizing-blast", "repelling-blast"],
+  "pact": "chain",
+  "patron_mechanics": "dao",
+  "ritual": "find-familiar",
+  "cantrips": ["eldritch-blast", "minor-illusion"],
+  "known": ["armor-of-agathys", "spike-growth", "invisibility", "hold-person"],
+  "feat_spells": ["hex", "misty-step"]
+}

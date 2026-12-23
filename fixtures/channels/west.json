@@ -1,0 +1,11 @@
+{
+  "schema_version":1,"scene_id":"west-landing","revision":1,"location":"West Landing",
+  "description":"A boardwalk leads east from the shed to the water.","ambient_light":true,
+  "objects":[{"id":"shed","name":"Net shed","description":"A dry ledge runs along the outside wall."},
+             {"id":"walk","name":"Boardwalk","description":"Wet boards dip to the waterline."}],
+  "layout":{"start_area":"shed","areas":[
+    {"id":"shed","name":"Net shed","x":1,"y":3,"width":6,"height":4},
+    {"id":"dock","name":"Lower dock","x":7,"y":4,"width":8,"height":2}],
+    "links":[{"from":"shed","to":"dock"}],"entrances":[{"destination":"Gravel Bar","area":"dock"}],
+    "placements":[{"object":"shed","area":"shed"},{"object":"walk","area":"dock"}]}
+}

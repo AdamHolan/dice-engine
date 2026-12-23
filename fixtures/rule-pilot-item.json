@@ -1,0 +1,13 @@
+{
+  "kind": "area-item",
+  "id": "slick-flask",
+  "item": "Slick Flask",
+  "profile": "slick-v1",
+  "duration": 60,
+  "dc": 30,
+  "range": 8,
+  "steps": [
+    {"op": "consume-item"},
+    {"op": "place-area"}
+  ]
+}

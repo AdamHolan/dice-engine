@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale · Sixty days in the settlement</title>
+<style>
+body{max-width:990px;margin:3% auto;padding:0 4%;background:#102627;color:#f3ead3;font:16px/1.55 system-ui}
+h1,h2{font:38px Georgia;margin:12px 0}h2{font-size:23px}small{color:#b4cec6}a,strong,.rev{color:#ffcc80}
+button,select{font:inherit;color:inherit;border:1px solid #517473;background:#1a3738;border-radius:6px;padding:5px}
+button{display:grid;grid-template-columns:3em 1fr 4em 4em;align-items:center;width:100%;margin:4px 0;text-align:right;cursor:pointer;font-variant-numeric:tabular-nums}
+button[aria-pressed=true]{border-color:#ffcc80;background:#264547}
+i{display:block;height:7px;margin:4px 0;background:#8ddbc6}i+i{background:#ffcc80}
+.fwd{color:#8ddbc6}main{display:grid;grid-template-columns:1.2fr 1fr;gap:26px}
+table{width:100%;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}
+td{border-bottom:1px solid #375151;padding:4px}
+@media(max-width:780px){main{grid-template-columns:1fr}}
+</style>
+<small>TREEDALE &nbsp; / &nbsp; C4 &nbsp; · &nbsp; FOUNDING STUDY</small>
+<h1>Sixty days in the settlement</h1>
+<select id="forest" aria-label="Settlement"><option>Forest 7</option><option>Forest 8</option><option>Forest 9</option><option>Control 42</option></select>
+<select id="seed" aria-label="Population"></select>
+<p id="summary"></p>
+<span class="fwd">▰ Forward arrival</span> &nbsp; <span class="rev">▰ Reverse arrival</span>
+<main><section><h2>Hours walked per resident</h2>
+<small>Choose a household to inspect its visits.</small>
+<div id="bars"></div></section>
+<section id="detail"></section></main>
+<p>Only trips for chosen activities count. Study, lectures and supper use the common. Expeditions start at the bank. Gardening uses the assigned field. Each active day counts as one return trip, including days spent continuing a project.</p>
+<small>Times include terrain friction. All residents use the same walking speed. Population seeds vary residents and fee recipients while keeping each pair matched. <a href="../landscape/settlement.html">Inspect the terrain and routes</a></small>
+<script>
+const report=__REPORT__, sizes=__SIZES__, el=id=>document.getElementById(id);
+el('seed').innerHTML=['Mean of 12 populations',...report.seeds.map(n=>'Population '+n)].map(x=>'<option>'+x+'</option>').join('');
+let selected=2;
+function choose(id){selected=id;show()}
+function show(){
+ const index=el('forest').selectedIndex, trial=report.results[index], size=sizes[index];
+ const k=el('seed').selectedIndex, rows=k?[trial.pairs[k-1]]:trial.pairs;
+ const pair=fn=>[0,1].map(i=>rows.reduce((sum,r)=>sum+fn(r[i]),0)/rows.length);
+ const mins=pair(r=>r.walk/60/trial.residents/report.days);
+ el('summary').textContent=trial.residents+' residents · Daily walking per person went from '+mins[0].toFixed(2)+' to '+mins[1].toFixed(2)+' minutes.';
+ const hours=size.map((n,i)=>pair(r=>r.households[i+1].seconds/n/3600));
+ const max=Math.max(...hours.flat());
+ el('bars').innerHTML=hours.map(([a,b],j)=>'<button aria-pressed="'+(selected===j+1)+'" onclick="choose('+(j+1)+')"><b>H'+(j+1)+'</b><span><i style="width:'+100*a/max+'%"></i><i style="width:'+100*b/max+'%"></i></span><span class="fwd">'+a.toFixed(2)+'</span><span class="rev">'+b.toFixed(2)+'</span></button>').join('');
+ const diff=hours[selected-1][1]-hours[selected-1][0];
+ const counts=report.activities.map((name,j)=>'<tr><td>'+name+'</td>'+pair(r=>r.households[selected].visits[j]).map(v=>'<td>'+v.toFixed(1)+'</td>').join('')+'</tr>');
+ el('detail').innerHTML='<h2>H'+selected+' · '+size[selected-1]+' residents</h2><small>Total household visits across 60 days</small><table><tr><th>Activity</th><th class="fwd">Forward</th><th class="rev">Reverse</th></tr>'+counts.join('')+'</table><p>Change in walking per resident &nbsp; <strong>'+(diff>0?'+':'')+diff.toFixed(2)+' hours</strong></p>';
+}
+el('forest').onchange=()=>choose(2);
+el('seed').onchange=show;
+show();
+</script></html>

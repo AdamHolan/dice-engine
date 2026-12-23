@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale · Population audit</title>
+<style>
+body{max-width:1000px;margin:3% auto;padding:0 4%;background:#102526;color:#f5edda;font:16px/1.55 system-ui}
+h1,h2{font:40px Georgia;margin:8px 0}h2{font-size:26px}small,a{color:#afd1c9}
+select{background:#193436;color:inherit;padding:7px;font:inherit;border:1px solid #567d78;border-radius:5px}
+section{background:#173233;padding:18px;margin:16px 0;border-radius:10px}
+.bar{display:grid;grid-template-columns:10em 1fr 7em;align-items:center;margin:8px 0;font-variant-numeric:tabular-nums}
+i{height:13px;display:block;background:#82c7b4}strong{text-align:right;color:#ffce7a}
+svg{width:100%;display:block}text{fill:#dbe7db;font:15px system-ui}
+input{accent-color:#ffcc76;width:100%}
+@media(max-width:600px){.bar{font-size:12px}}
+</style>
+<small>TREEDALE &nbsp; / &nbsp; C8 INTEGRATION AUDIT</small>
+<h1>What does a day cost?</h1>
+<p>Thirty simulated days on one laptop CPU thread. The workload repeats forest 7 travel costs in fixed groups of up to 128 people. It excludes map construction, route finding, saving and narration.</p>
+<label>Residents <select id="size"></select></label>
+<section><h2>Daily loop</h2><p id="time"></p><div id="parts"></div><div id="chart"></div>
+<small>Individual days in milliseconds. Gold marks the first payday, bulletin and delayed payment on days 7, 9 and 10. The chart rescales for each population.</small></section>
+<section><h2>Resident memory</h2><div id="ram"></div>
+<label for="days" id="caption"></label><input id="days" type="range" min="0" max="255" value="30">
+<p id="estimate"></p><small>Decimal MB. Only the trace length changes here. Zero shows a storage lower bound. The current full validator requires contact history. Peak process memory includes temporary allocations and is measured only for 30 days.</small></section>
+<section><h2>When identities stand in for geography</h2>
+<p id="boundary"></p><small>The separate stress fixture uses 20 copies of an 85-person village. The scale timings above use aligned blocks. <a href="MERGE_AUDIT.md">Full audit and assumptions</a></small></section>
+<script>
+const data=__DATA__,el=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),mb=n=>(n/1e6).toLocaleString('en-US',{maximumFractionDigits:3})+' MB';
+const models=[...data.scale,data.legacy];
+el('size').innerHTML=models.map((r,i)=>'<option>'+fmt(r.n)+(i===data.scale.length?' · older E8 loop':'')+'</option>').join('');
+el('size').selectedIndex=data.scale.length-1;
+function bar(label,value,scale,text){
+ return '<div class="bar"><span>'+label+'</span><i style="width:'+100*value/scale+'%"></i><strong>'+text+'</strong></div>';
+}
+function show(){
+ const r=models[el('size').selectedIndex],b=r.buffers,days=Number(el('days').value);
+ el('time').innerHTML='<strong>'+r.mean_ms.toFixed(2)+' ms/day</strong> mean · '+(r.mean_ms*r.days/1000).toFixed(3)+' s for 30 days · '+r.setup_s.toFixed(3)+' s setup · '+r.validation_s.toFixed(3)+' s validation';
+ el('parts').innerHTML=['account_projects','encounters','social',r.rows[0].household_day===undefined?'account_day':'household_day'].map((key,i)=>{
+ const v=r.rows.reduce((a,row)=>a+row[key],0)/r.days;
+ return bar(['Activity & fees','Encounters','News','Household ledger'][i],v,r.mean_ms,v.toFixed(3)+' ms');
+ }).join('');
+ const max=Math.max(...r.rows.map(a=>a.ms));
+ el('chart').innerHTML='<svg viewBox="0 0 780 170" role="img" aria-label="Daily loop time, starting at zero">'+r.rows.map((a,i)=>{
+ const h=125*a.ms/max,x=6+i*26;
+ return '<rect x="'+x+'" y="'+(140-h)+'" width="19" height="'+h+'" fill="'+([7,9,10].includes(a.day)?'#ffce7a':'#689c98')+'"><title>Day '+a.day+' · '+a.ms.toFixed(3)+' ms</title></rect>'+(i===0||a.day%5===0?'<text x="'+(x+9)+'" y="161" text-anchor="middle">'+a.day+'</text>':'');
+ }).join('')+'</svg>';
+ const trace=days*r.n*5,total=b.live+b.menu+b.scratch+trace;
+ el('ram').innerHTML=bar('Live buffers',b.live,total,mb(b.live))+bar('History',trace,total,mb(trace));
+ el('caption').textContent='Retain '+days+' days of contact and meeting records';
+ el('estimate').textContent=mb(total)+' estimated buffers including scratch and menu. Measured 30-day peak process size was '+mb(r.peak)+'.';
+}
+const b=data.boundary;
+el('boundary').textContent='With venue labels reused across villages, '+fmt(b.ambiguous.wrong_place)+' of '+fmt(b.ambiguous.eligible)+' eligible directed encounters joined different places. Distinct labels within each block reduced this to '+b.scoped.wrong_place+'. Knowledge changed in '+b.changed_reports+' of '+fmt(b.report_slots)+' resident–report pairs.';
+el('days').oninput=el('size').onchange=show;show();
+</script></html>

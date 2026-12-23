@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale · What survives a reunion?</title>
+<style>
+body{background:#102526;color:#f5edda;font:16px/1.55 system-ui;margin:3% auto;padding:0 4%;max-width:1040px}
+h1,h2{font:42px Georgia;margin:10px 0}h2{font-size:26px;margin-top:25px}a,small{color:#afd1c9}
+select{background:#193436;color:inherit;padding:7px;font:inherit;border:1px solid #567d78;border-radius:5px;margin:3px}
+section{background:#173233;padding:16px;margin:16px 0;border-radius:10px}
+.bar{display:grid;grid-template-columns:8em 1fr 9em;align-items:center;margin:10px 0;font-variant-numeric:tabular-nums}
+.track{height:17px;background:#0e2526;display:flex}.track i{background:#f8c776}.track b{background:#629b9b}
+.gold{color:#f8c776}.teal{color:#87c8c4}strong{text-align:right}
+table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #355758;padding:8px}th:first-child,td:first-child{text-align:left}
+.scroll{overflow:auto}@media(max-width:650px){.bar{font-size:12px;grid-template-columns:7em 1fr 8em}td,th{padding:5px}section{padding:8px}}
+</style>
+<small>C8 &nbsp; / &nbsp; TREEDALE FOUNDING STUDY</small>
+<h1>What survives a reunion?</h1>
+<p>One schedule of encounters, six ways to remember people. Both supper sites start open. The second closes for days 61–120 and reopens on day 121.</p>
+<select id="layout" aria-label="Layout"></select><select id="seed" aria-label="Population"></select>
+<section><h2>Meeting again after 30 days apart</h2>
+<p id="count"></p>
+<div id="bars"></div>
+<small><span class="gold">Gold · Prior familiarity decided the switch.</span> <span class="teal">Teal · The same encounter would have won with no history.</span> Each row gives gold switches out of all switches. The bars share a scale.</small></section>
+<h2>Which relationships persisted?</h2>
+<select id="day" aria-label="Checkpoint"><option>Day 60</option><option>Day 120</option><option>Day 150</option><option selected>Day 180</option></select>
+<select id="arm" aria-label="History"><option value="temporary">Temporary closure</option><option value="open">Always open</option><option value="closed">Remains closed</option></select>
+<div class="scroll"><table><thead><tr><th>Memory</th><th>Active</th><th>Same as day 60</th><th>Different from always open</th><th>Cross-group contacts</th><th>Cross-group reach</th></tr></thead><tbody id="values"></tbody></table></div>
+<p>Each person has at most one active learned contact. Reach sums recipients from the other supper group when each resident independently starts a rumour. The reunion chart above always covers the entire temporary closure history.</p>
+<h2>Memory and speed</h2>
+<div class="scroll"><table><thead><tr><th>Policy</th><th>Storage per resident</th><th>ns per resident-day</th></tr></thead><tbody id="cost"></tbody></table></div>
+<p>Fading reduces strength by one per interval. Eight fading slots use a 30-day interval. Two tiers keep two recent contacts and four longer-term ones with weekly and monthly fading. Maintenance days vary by resident.</p>
+<small>Timing covers only replaying recorded encounters. The model keeps a local block of up to 128 people. <a href="reopening.html">C7 closure timeline</a></small>
+<script>
+const report=__DATA__,el=id=>document.getElementById(id),fmt=x=>x.toLocaleString('en-US');
+const layouts=[...new Set(report.trials.map(t=>t.detail+' · '+t.order))];
+el('layout').innerHTML='<option>All layouts</option>'+layouts.map(l=>'<option>'+l+'</option>').join('');
+el('seed').innerHTML='<option>All populations</option>'+[...new Set(report.trials.map(t=>t.seed))].map(s=>'<option>Population '+s+'</option>').join('');
+const table=fn=>report.policies.map((p,i)=>'<tr><td>'+p+'</td>'+fn(i).map(x=>'<td>'+fmt(x)+'</td>').join('')+'</tr>').join('');
+el('cost').innerHTML=table(i=>[report.widths[i]+' B',report.ns[i]]);
+function show(){
+ const l=el('layout').selectedIndex,s=el('seed').selectedIndex,arm=el('arm').value,k=el('day').selectedIndex;
+ const trials=report.trials.filter(t=>(!l||layouts[l-1]===t.detail+' · '+t.order)&&(!s||t.seed===s+5));
+ const sum=(i,fn)=>trials.reduce((a,t)=>a+fn(t.results[i]),0);
+ const rows=report.policies.map((p,i)=>[sum(i,v=>v.temporary.required),sum(i,v=>v.temporary.revived)]);
+ const max=Math.max(1,...rows.map(r=>r[1]));
+ el('count').textContent=fmt(sum(0,v=>v.temporary.opportunities))+' directed reunion opportunities across '+trials.length+' trials.';
+ el('bars').innerHTML=rows.map(([a,b],i)=>'<div class="bar"><span>'+report.policies[i]+'</span><div class="track"><i style="width:'+100*a/max+'%"></i><b style="width:'+100*(b-a)/max+'%"></b></div><strong>'+fmt(a)+' / '+fmt(b)+'</strong></div>').join('');
+ el('values').innerHTML=table(i=>['learned','original','different','bridges','cross'].map(key=>sum(i,v=>v[arm].rows[k][key])));
+}
+for(const id of ['layout','seed','arm','day'])el(id).onchange=show;
+show();
+</script></html>

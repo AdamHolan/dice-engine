@@ -1,0 +1,117 @@
+[
+  {
+    "id": "dao-v1", "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v2", "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth"],
+    "grants": ["hex"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v3", "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v4",
+    "ward": {"hp_per_slot":5, "cold_per_slot":5, "seconds":3600}, "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth", "armor-of-agathys"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v5",
+    "ward": {"hp_per_slot":5, "cold_per_slot":5, "seconds":3600}, "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth", "armor-of-agathys", "invisibility"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v6",
+    "ward": {"hp_per_slot":5, "cold_per_slot":5, "seconds":3600}, "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth", "armor-of-agathys", "invisibility", "minor-illusion"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v7",
+    "wrath": {"vessel":"Genie's Vessel", "damage":"bludgeoning"},
+    "ward": {"hp_per_slot":5, "cold_per_slot":5, "seconds":3600}, "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth", "armor-of-agathys", "invisibility", "minor-illusion"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v8", "respite": true,
+    "wrath": {"vessel":"Genie's Vessel", "damage":"bludgeoning"},
+    "ward": {"hp_per_slot":5, "cold_per_slot":5, "seconds":3600}, "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth", "armor-of-agathys", "invisibility", "minor-illusion"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v9", "respite": true,
+    "familiar": {"form":"Imp", "hp":10, "ac":13, "dex":3, "walk":20},
+    "wrath": {"vessel":"Genie's Vessel", "damage":"bludgeoning"},
+    "ward": {"hp_per_slot":5, "cold_per_slot":5, "seconds":3600}, "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth", "armor-of-agathys", "invisibility", "minor-illusion"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v10", "respite": true,
+    "familiar": {"form":"Imp", "hp":10, "ac":13, "dex":3, "walk":20, "darkvision_feet":120, "devils_sight":true},
+    "wrath": {"vessel":"Genie's Vessel", "damage":"bludgeoning"},
+    "ward": {"hp_per_slot":5, "cold_per_slot":5, "seconds":3600}, "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth", "armor-of-agathys", "invisibility", "minor-illusion"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v11", "respite": true,
+    "familiar": {"form":"Imp", "hp":10, "ac":13, "dex":3, "walk":20, "darkvision_feet":120, "devils_sight":true,
+      "chain_attack":{"to_hit":5,"piercing_die":4,"bonus":3,"poison_d6":3,"con_dc":11}},
+    "wrath": {"vessel":"Genie's Vessel", "damage":"bludgeoning"},
+    "ward": {"hp_per_slot":5, "cold_per_slot":5, "seconds":3600}, "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth", "armor-of-agathys", "invisibility", "minor-illusion"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v12", "respite": true,
+    "familiar": {"form":"Imp", "hp":10, "ac":13, "dex":3, "walk":20, "fly":40, "invisibility":true, "darkvision_feet":120, "devils_sight":true,
+      "chain_attack":{"to_hit":5,"piercing_die":4,"bonus":3,"poison_d6":3,"con_dc":11}},
+    "wrath": {"vessel":"Genie's Vessel", "damage":"bludgeoning"},
+    "ward": {"hp_per_slot":5, "cold_per_slot":5, "seconds":3600}, "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth", "armor-of-agathys", "invisibility", "minor-illusion"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  },
+  {
+    "id": "dao-v13", "class":"warlock", "lineage":"custom-darkvision", "respite": true,
+    "familiar": {"form":"Imp", "hp":10, "ac":13, "dex":3, "walk":20, "fly":40, "invisibility":true, "darkvision_feet":120, "devils_sight":true,
+      "chain_attack":{"to_hit":5,"piercing_die":4,"bonus":3,"poison_d6":3,"con_dc":11}},
+    "wrath": {"vessel":"Genie's Vessel", "damage":"bludgeoning"},
+    "ward": {"hp_per_slot":5, "cold_per_slot":5, "seconds":3600}, "level": 3, "hit_die": 8, "casting": "CHA",
+    "slot_level": 2, "slots": 2, "recovery": "short",
+    "known": ["eldritch-blast", "hold-person", "spike-growth", "armor-of-agathys", "invisibility", "minor-illusion"],
+    "grants": ["hex", "misty-step"],
+    "strike": {"spell":"eldritch-blast", "damage_modifier":"CHA", "push_feet":10}
+  }
+]

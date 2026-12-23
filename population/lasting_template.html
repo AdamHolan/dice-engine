@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale · Remembering a neighbour</title>
+<style>
+body{max-width:940px;margin:3% auto;padding:0 4%;background:#102526;color:#f5edda;font:16px/1.55 system-ui}
+h1,h2{font:40px Georgia;margin:8px 0}h2{font-size:26px}small,a{color:#afd1c9}
+select{background:#193436;color:inherit;padding:7px;font:inherit;border:1px solid #567d78;border-radius:5px}
+section{background:#173233;padding:16px;margin:16px 0;border-radius:10px}
+svg{width:100%;display:block}text{fill:#dbe7db;font:14px system-ui}
+strong{color:#ffce7a}table{width:100%;font-variant-numeric:tabular-nums;text-align:right}
+td,th{border-bottom:1px solid #355758;padding:6px}th:first-child,td:first-child{text-align:left}
+@media(max-width:620px){td,th{padding:3px;font-size:12px}}
+</style>
+<small>TREEDALE &nbsp; / &nbsp; MEMORY AND MOBILITY</small>
+<h1>Remembering a neighbour</h1>
+<p>584 of 2,048 residents moved away on day 121 and returned on day 241. A meeting adds one point of familiarity. Every 60 days each resident loses one point per acquaintance. A lasting record survives a move and can trigger recognition after the score falls to zero.</p>
+<label>Make recognition permanent at <select id="policy"><option value="two">2 points</option><option selected value="three">3 points</option><option value="four">4 points</option></select></label>
+<section><h2>First reunion where recognition won</h2><p id="example"></p><div id="timeline"></div>
+<small>Dots mark eligible encounters. The shaded interval is the move. A remembered person starts again at two points instead of one. The latest encounter wins ties.</small></section>
+<h2>First reunions during days 241–360</h2>
+<table><thead><tr><th>Threshold</th><th>Recognised</th><th>History decided</th><th>Bonus decided</th></tr></thead><tbody id="rows"></tbody></table>
+<p>Of 22,331 directed reunions, the single 60-day fading rule retained enough history to decide 69 switches. The bonus column counts the subset of switches that required recognition after the score expired.</p>
+<section><h2>Cost of remembering indefinitely</h2>
+<select id="metric" aria-label="Chart measure"><option value="bytes">Checkpoint bytes per person</option><option value="lasting">Lasting ties per person</option><option value="dormant">Dormant ties per person</option></select>
+<div id="plot"></div><div id="summary"></div></section>
+<small>The groups stay home after the first return. Activity schedules repeat every 180 days with new pairings. Checkpoint sizes cover local scores, shared IDs, offsets and lasting records. They exclude working memory. <a href="LASTING.md">Experiment notes</a></small>
+<script>
+const d=__DATA__,el=id=>document.getElementById(id),keys=['two','three','four'],colors=['#ffcc7e','#88dfc6','#bfa9ff'];
+function show(){
+ const policy=el('policy').value,metric=el('metric').value,trial=d.cases[policy],e=trial.example;
+ el('example').innerHTML='Resident <strong>'+e.resident+'</strong> met resident <strong>'+e.peer+'</strong> on days '+e.encounters.slice(0,-1).join(', ')+'. Their next encounter made the old acquaintance the active contact on day '+e.day+'.';
+ el('timeline').innerHTML='<svg viewBox="0 0 840 82"><rect x="404" width="384" height="74" fill="#304b4b"/><path d="M20 48H820" stroke="#a3c9bb"/><text x="596" y="25" text-anchor="middle">Apart · 120 days</text>'+e.encounters.map(day=>'<circle cx="'+(20+3.2*day)+'" cy="48" r="6" fill="#ffce7a"/>').join('')+'</svg>';
+ el('rows').innerHTML=keys.map((k,i)=>'<tr style="color:'+colors[i]+'"><td>'+(i+2)+' points</td>'+['recognised','history_decided','bonus_decided'].map(key=>'<td>'+d.cases[k][key].toLocaleString('en-US')+'</td>').join('')+'</tr>').join('');
+ const max=Math.ceil(Math.max(...keys.flatMap(k=>d.cases[k].snapshots.map(s=>s[metric]/d.n)))/4)*4;
+ const x=day=>52+day*.39,y=v=>252-220*v/max;
+ let svg='<svg viewBox="0 0 840 292">';
+ for(let j=0;j<=4;j++){
+ const v=j*max/4;
+ svg+='<path d="M52 '+y(v)+'h702" stroke="#3b5658"/><text x="44" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>'}
+ for(const s of trial.snapshots)svg+='<text x="'+x(s.day)+'" y="277" text-anchor="middle">'+s.day+'</text>';
+ if(metric==='bytes')svg+='<path d="M52 '+y(64)+'h702" stroke="#ebeadb" stroke-dasharray="5 4"/><text x="60" y="'+(y(64)-6)+'">64 B</text>';
+ keys.forEach((k,i)=>{
+ const pts=d.cases[k].snapshots.map(s=>[x(s.day),y(s[metric]/d.n)]);
+ svg+='<polyline fill="none" stroke="'+colors[i]+'" stroke-width="'+(k===policy?4:1.5)+'" points="'+pts.join(' ')+'"/><text x="765" y="'+(pts.at(-1)[1]+4)+'" style="fill:'+colors[i]+'">'+(i+2)+' pts</text>';
+ });
+ el('plot').innerHTML=svg+'</svg>';
+ el('summary').textContent='Day 1,800 · '+(trial.snapshots.at(-1)[metric]/d.n).toFixed(2)+' '+el('metric').selectedOptions[0].textContent.toLowerCase()+' at the selected threshold.';
+}
+el('policy').onchange=el('metric').onchange=show;
+show();
+</script></html>

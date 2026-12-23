@@ -1,0 +1,30 @@
+{
+  "kind": "odm.workshop",
+  "version": 1,
+  "manifest": {"name": "Slate Hollow expedition trial"},
+  "treedaleStart": {"location":"Landing","seconds":85800,"copper":50,"items":{"Torch":2}},
+  "locations": [
+    {"ref":"landing","name":"Landing","connections":["Ridge"]},
+    {"ref":"ridge","name":"Ridge","connections":["Landing","Gallery"]},
+    {"ref":"gallery","name":"Gallery","connections":["Ridge","Sump","Loft"]},
+    {"ref":"sump","name":"Sump","connections":["Gallery","Loft"]},
+    {"ref":"loft","name":"Loft","connections":["Gallery","Sump"]}
+  ],
+  "treedaleExpedition": {
+    "turnSeconds":600, "checkEvery":3, "die":6,
+    "areas":{"Gallery":true,"Sump":false,"Loft":true},
+    "pool":["moth-keepers","lost-surveyor"],
+    "members":[
+      {"group":"moth-keepers","id":"fen","name":"Fen","profile":"guard"},
+      {"group":"moth-keepers","id":"ves","name":"Ves","profile":"guard"},
+      {"group":"lost-surveyor","id":"sol","name":"Sol","profile":"guard"}
+    ],
+    "routes":[
+      ["Landing","Ridge",720], ["Ridge","Landing",480],
+      ["Ridge","Gallery",300], ["Gallery","Ridge",300],
+      ["Gallery","Sump",600], ["Sump","Gallery",600],
+      ["Sump","Loft",1200], ["Loft","Sump",600],
+      ["Loft","Gallery",120], ["Gallery","Loft",180]
+    ]
+  }
+}

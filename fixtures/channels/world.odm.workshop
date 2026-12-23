@@ -1,0 +1,16 @@
+{
+  "kind":"odm.workshop","version":1,"manifest":{"name":"Saltgrass Reach · crossing rehearsal"},
+  "treedaleStart":{"location":"West Landing","seconds":28800,"copper":0,"items":{"Torch":2,"Dagger":1}},
+  "locations":[
+    {"ref":"west","name":"West Landing","connections":["Gravel Bar"]},
+    {"ref":"bar","name":"Gravel Bar","connections":["West Landing","East Jetty"]},
+    {"ref":"east","name":"East Jetty","connections":["Gravel Bar"]}
+  ],
+  "npcs":[{"ref":"ferrier","name":"Rin","location":"West Landing","profile":"guard","visibility":"dm"}],
+  "treedaleWater":{
+    "channels":[["West Landing","Gravel Bar",90,180],["Gravel Bar","East Jetty",160,300]],
+    "craft":[["punt","West Landing",2,2],["coracle","West Landing",1,5]]
+  },
+  "treedaleExpedition":{"turnSeconds":60,"checkEvery":2,"die":6,"areas":{"Gravel Bar":false},
+                         "pool":["oyster-divers"],"routes":[]}
+}

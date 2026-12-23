@@ -1,0 +1,15 @@
+{
+  "kind": "odm.workshop",
+  "version": 1,
+  "manifest": {"name": "Haven · independent campaign test"},
+  "treedaleStart": {
+    "location": "Haven",
+    "seconds": 86370,
+    "copper": 37,
+    "items": {"Torch": 2, "Dagger": 1}
+  },
+  "locations": [
+    {"ref": "haven", "name": "Haven", "connections": ["North Track"]},
+    {"ref": "track", "name": "North Track", "connections": ["Haven"]}
+  ]
+}

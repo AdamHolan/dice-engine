@@ -1,0 +1,68 @@
+{
+  "kind": "odm.workshop",
+  "version": 1,
+  "manifest": {
+    "name": "Village test map"
+  },
+  "locations": [
+    {
+      "name": "Willowbank",
+      "connections": [
+        "Willowbank Granary",
+        "Willowbank Cookhouse",
+        "South Road"
+      ]
+    },
+    {
+      "name": "Willowbank Granary",
+      "connections": [
+        "Willowbank",
+        "Orchard Ditch"
+      ]
+    },
+    {
+      "name": "Orchard Ditch",
+      "connections": [
+        "Willowbank Granary"
+      ]
+    },
+    {
+      "name": "Willowbank Cookhouse",
+      "connections": [
+        "Willowbank"
+      ]
+    },
+    {
+      "name": "South Road",
+      "connections": [
+        "Willowbank"
+      ]
+    }
+  ],
+  "npcs": [
+    {
+      "name": "Mara Venn",
+      "location": "Willowbank Granary"
+    },
+    {
+      "name": "Len Alder",
+      "location": "Willowbank"
+    },
+    {
+      "name": "Esme Fenner",
+      "location": "Willowbank Cookhouse"
+    }
+  ],
+  "lore": [
+    {
+      "title": "A hidden test marker",
+      "visibility": "dm",
+      "body": "Fixture for visibility checks."
+    }
+  ],
+  "encounters": [
+    {
+      "name": "Test encounter"
+    }
+  ]
+}

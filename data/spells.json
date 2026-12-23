@@ -1,0 +1,91 @@
+{
+  "spells": [
+    {
+      "l": 2,
+      "d": 90,
+      "n": "Acid Arrow"
+    },
+    {
+      "l": 0,
+      "d": 60,
+      "n": "Acid Splash"
+    },
+    {
+      "l": 0,
+      "d": 120,
+      "n": "Chill Touch"
+    },
+    {
+      "l": 1,
+      "d": "touch",
+      "n": "Cure Wounds"
+    },
+    {
+      "l": 0,
+      "d": 120,
+      "n": "Eldritch Blast"
+    },
+    {
+      "l": 0,
+      "d": 120,
+      "n": "Fire Bolt"
+    },
+    {
+      "l": 1,
+      "d": 120,
+      "n": "Guiding Bolt"
+    },
+    {
+      "l": 1,
+      "t": "bonus",
+      "d": 60,
+      "n": "Healing Word"
+    },
+    {
+      "l": 1,
+      "d": "touch",
+      "n": "Inflict Wounds"
+    },
+    {
+      "l": 5,
+      "d": 60,
+      "n": "Mass Cure Wounds"
+    },
+    {
+      "l": 3,
+      "t": "bonus",
+      "d": 60,
+      "n": "Mass Healing Word"
+    },
+    {
+      "l": 0,
+      "d": 10,
+      "n": "Poison Spray"
+    },
+    {
+      "l": 0,
+      "d": 60,
+      "n": "Ray of Frost"
+    },
+    {
+      "l": 0,
+      "d": 60,
+      "n": "Sacred Flame"
+    },
+    {
+      "l": 2,
+      "d": 120,
+      "n": "Scorching Ray"
+    },
+    {
+      "l": 0,
+      "d": "touch",
+      "n": "Shocking Grasp"
+    },
+    {
+      "l": 0,
+      "d": 60,
+      "n": "Vicious Mockery"
+    }
+  ]
+}

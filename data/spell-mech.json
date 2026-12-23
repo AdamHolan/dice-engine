@@ -1,0 +1,506 @@
+{
+  "spells": [
+    {
+      "n": "Acid Arrow",
+      "m": {
+        "resolution": "attack",
+        "attack": "ranged",
+        "damageType": "acid"
+      },
+      "x": {
+        "2": "4d4",
+        "3": "5d4",
+        "4": "6d4",
+        "5": "7d4",
+        "6": "8d4",
+        "7": "9d4",
+        "8": "10d4",
+        "9": "11d4"
+      }
+    },
+    {
+      "n": "Acid Splash",
+      "m": {
+        "resolution": "save",
+        "save": "dex",
+        "halfOnSave": false,
+        "damageType": "acid"
+      },
+      "x": {
+        "c1": "1d6",
+        "c5": "2d6",
+        "c11": "3d6",
+        "c17": "4d6"
+      }
+    },
+    {
+      "n": "Burning Hands",
+      "m": {
+        "resolution": "save",
+        "save": "dex",
+        "halfOnSave": true,
+        "damageType": "fire",
+        "area": true,
+        "areaFeet": 15
+      },
+      "x": {
+        "1": "3d6",
+        "2": "4d6",
+        "3": "5d6",
+        "4": "6d6",
+        "5": "7d6",
+        "6": "8d6",
+        "7": "9d6",
+        "8": "10d6",
+        "9": "11d6"
+      }
+    },
+    {
+      "n": "Chill Touch",
+      "m": {
+        "resolution": "attack",
+        "attack": "ranged",
+        "damageType": "necrotic"
+      },
+      "x": {
+        "c1": "1d8",
+        "c5": "2d8",
+        "c11": "3d8",
+        "c17": "4d8"
+      },
+      "u": 1
+    },
+    {
+      "n": "Circle of Death",
+      "m": {
+        "resolution": "save",
+        "save": "con",
+        "halfOnSave": true,
+        "damageType": "necrotic",
+        "area": true,
+        "areaFeet": 60
+      },
+      "x": {
+        "6": "8d6",
+        "7": "10d6",
+        "8": "12d6",
+        "9": "14d6"
+      }
+    },
+    {
+      "n": "Cone of Cold",
+      "m": {
+        "resolution": "save",
+        "save": "con",
+        "halfOnSave": true,
+        "damageType": "cold",
+        "area": true,
+        "areaFeet": 60
+      },
+      "x": {
+        "5": "8d8",
+        "6": "9d8",
+        "7": "10d8",
+        "8": "11d8",
+        "9": "12d8"
+      }
+    },
+    {
+      "n": "Cure Wounds",
+      "m": {
+        "resolution": "heal"
+      },
+      "x": {
+        "1": "1d8",
+        "2": "2d8",
+        "3": "3d8",
+        "4": "4d8",
+        "5": "5d8",
+        "6": "6d8",
+        "7": "7d8",
+        "8": "8d8",
+        "9": "9d8"
+      }
+    },
+    {
+      "n": "Eldritch Blast",
+      "m": {
+        "resolution": "attack",
+        "attack": "ranged",
+        "damageType": "force"
+      }
+    },
+    {
+      "n": "Fire Bolt",
+      "m": {
+        "resolution": "attack",
+        "attack": "ranged",
+        "damageType": "fire"
+      },
+      "x": {
+        "c1": "1d10",
+        "c5": "2d10",
+        "c11": "3d10",
+        "c17": "4d10"
+      }
+    },
+    {
+      "n": "Fireball",
+      "m": {
+        "resolution": "save",
+        "save": "dex",
+        "halfOnSave": true,
+        "damageType": "fire",
+        "area": true,
+        "areaFeet": 20
+      },
+      "x": {
+        "3": "8d6",
+        "4": "9d6",
+        "5": "10d6",
+        "6": "11d6",
+        "7": "12d6",
+        "8": "13d6",
+        "9": "14d6"
+      }
+    },
+    {
+      "n": "Flame Strike",
+      "m": {
+        "resolution": "save",
+        "save": "dex",
+        "halfOnSave": true,
+        "damageType": "fire",
+        "secondType": "radiant",
+        "area": true,
+        "areaFeet": 10
+      },
+      "x": {
+        "5": "4d6+4d6",
+        "6": "5d6+4d6",
+        "7": "6d6+4d6",
+        "8": "7d6+4d6",
+        "9": "8d6+4d6"
+      }
+    },
+    {
+      "n": "Flesh to Stone",
+      "m": {
+        "resolution": "save",
+        "save": "con",
+        "halfOnSave": false,
+        "condition": {
+          "name": "restrained",
+          "saveEnds": true
+        }
+      },
+      "u": 10
+    },
+    {
+      "n": "Guiding Bolt",
+      "m": {
+        "resolution": "attack",
+        "attack": "ranged",
+        "damageType": "radiant"
+      },
+      "x": {
+        "1": "4d6",
+        "2": "5d6",
+        "3": "6d6",
+        "4": "7d6",
+        "5": "8d6",
+        "6": "9d6",
+        "7": "10d6",
+        "8": "11d6",
+        "9": "12d6"
+      },
+      "u": 1
+    },
+    {
+      "n": "Healing Word",
+      "m": {
+        "resolution": "heal"
+      },
+      "x": {
+        "1": "1d4",
+        "2": "2d4",
+        "3": "3d4",
+        "4": "4d4",
+        "5": "5d4",
+        "6": "6d4",
+        "7": "7d4",
+        "8": "8d4",
+        "9": "9d4"
+      }
+    },
+    {
+      "n": "Hold Monster",
+      "u": 10
+    },
+    {
+      "n": "Hold Person",
+      "m": {
+        "resolution": "save",
+        "save": "wis",
+        "halfOnSave": false,
+        "condition": {
+          "name": "paralyzed",
+          "saveEnds": true
+        }
+      },
+      "u": 10
+    },
+    {
+      "n": "Ice Storm",
+      "m": {
+        "resolution": "save",
+        "save": "dex",
+        "halfOnSave": true,
+        "damageType": "bludgeoning",
+        "secondType": "cold",
+        "area": true,
+        "areaFeet": 20
+      },
+      "x": {
+        "4": "2d8+4d6",
+        "5": "3d8+4d6",
+        "6": "4d8+4d6",
+        "7": "5d8+4d6",
+        "8": "6d8+4d6",
+        "9": "7d8+4d6"
+      }
+    },
+    {
+      "n": "Inflict Wounds",
+      "m": {
+        "resolution": "attack",
+        "attack": "melee",
+        "damageType": "necrotic"
+      },
+      "x": {
+        "1": "3d10",
+        "2": "4d10",
+        "3": "5d10",
+        "4": "6d10",
+        "5": "7d10",
+        "6": "8d10",
+        "7": "9d10",
+        "8": "10d10",
+        "9": "11d10"
+      }
+    },
+    {
+      "n": "Lightning Bolt",
+      "m": {
+        "resolution": "save",
+        "save": "dex",
+        "halfOnSave": true,
+        "damageType": "lightning"
+      },
+      "x": {
+        "3": "8d6",
+        "4": "9d6",
+        "5": "10d6",
+        "6": "11d6",
+        "7": "12d6",
+        "8": "13d6",
+        "9": "14d6"
+      }
+    },
+    {
+      "n": "Mass Cure Wounds",
+      "m": {
+        "resolution": "heal"
+      },
+      "x": {
+        "5": "3d8",
+        "6": "4d8",
+        "7": "5d8",
+        "8": "6d8",
+        "9": "7d8"
+      }
+    },
+    {
+      "n": "Mass Healing Word",
+      "m": {
+        "resolution": "heal"
+      },
+      "x": {
+        "3": "1d4",
+        "4": "2d4",
+        "5": "3d4",
+        "6": "4d4",
+        "7": "5d4",
+        "8": "6d4",
+        "9": "7d4"
+      }
+    },
+    {
+      "n": "Phantasmal Killer",
+      "m": {
+        "resolution": "save",
+        "save": "wis",
+        "halfOnSave": false,
+        "damageType": "psychic",
+        "condition": {
+          "name": "frightened",
+          "rounds": 10
+        }
+      },
+      "x": {
+        "4": "4d10",
+        "5": "5d10",
+        "6": "6d10",
+        "7": "7d10",
+        "8": "8d10",
+        "9": "9d10"
+      },
+      "u": 10
+    },
+    {
+      "n": "Poison Spray",
+      "m": {
+        "resolution": "save",
+        "save": "con",
+        "halfOnSave": false,
+        "damageType": "poison"
+      },
+      "x": {
+        "c1": "1d12",
+        "c5": "2d12",
+        "c11": "3d12",
+        "c17": "4d12"
+      }
+    },
+    {
+      "n": "Ray of Frost",
+      "m": {
+        "resolution": "attack",
+        "attack": "ranged",
+        "damageType": "cold"
+      },
+      "x": {
+        "c1": "1d8",
+        "c5": "2d8",
+        "c11": "3d8",
+        "c17": "4d8"
+      }
+    },
+    {
+      "n": "Regenerate",
+      "m": {
+        "resolution": "heal"
+      },
+      "x": {
+        "7": "4d8",
+        "8": "4d8",
+        "9": "4d8"
+      },
+      "u": 600
+    },
+    {
+      "n": "Sacred Flame",
+      "m": {
+        "resolution": "save",
+        "save": "dex",
+        "halfOnSave": false,
+        "damageType": "radiant",
+        "ignoresCover": true
+      },
+      "x": {
+        "c1": "1d8",
+        "c5": "2d8",
+        "c11": "3d8",
+        "c17": "4d8"
+      }
+    },
+    {
+      "n": "Scorching Ray",
+      "m": {
+        "resolution": "attack",
+        "attack": "ranged",
+        "damageType": "fire"
+      },
+      "x": {
+        "2": "2d6",
+        "3": "2d6",
+        "4": "2d6",
+        "5": "2d6",
+        "6": "2d6",
+        "7": "2d6",
+        "8": "2d6",
+        "9": "2d6"
+      }
+    },
+    {
+      "n": "Shocking Grasp",
+      "m": {
+        "resolution": "attack",
+        "attack": "melee",
+        "damageType": "lightning"
+      },
+      "x": {
+        "c1": "1d8",
+        "c5": "2d8",
+        "c11": "3d8",
+        "c17": "4d8"
+      }
+    },
+    {
+      "n": "Thunderwave",
+      "m": {
+        "resolution": "save",
+        "save": "con",
+        "halfOnSave": true,
+        "damageType": "thunder",
+        "area": true,
+        "areaFeet": 15
+      },
+      "x": {
+        "1": "2d8",
+        "2": "3d8",
+        "3": "4d8",
+        "4": "5d8",
+        "5": "6d8",
+        "6": "7d8",
+        "7": "8d8",
+        "8": "9d8",
+        "9": "10d8"
+      }
+    },
+    {
+      "n": "Vicious Mockery",
+      "m": {
+        "resolution": "save",
+        "save": "wis",
+        "halfOnSave": false,
+        "damageType": "psychic"
+      },
+      "x": {
+        "c1": "1d4",
+        "c5": "2d4",
+        "c11": "3d4",
+        "c17": "4d4"
+      }
+    },
+    {
+      "n": "Weird",
+      "m": {
+        "resolution": "save",
+        "save": "wis",
+        "halfOnSave": false,
+        "damageType": "psychic",
+        "condition": {
+          "name": "frightened",
+          "rounds": 10
+        },
+        "area": true,
+        "areaFeet": 30
+      },
+      "x": {
+        "9": "4d10"
+      },
+      "u": 10
+    }
+  ]
+}

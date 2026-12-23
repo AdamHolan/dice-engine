@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treedale · After reopening</title>
+<style>
+body{max-width:980px;margin:3% auto;padding:0 4%;background:#102526;color:#f3eddc;font:16px/1.55 system-ui}
+h1{font:42px Georgia;margin:10px 0}small,a{color:#add0c8}
+select{font:inherit;background:#193536;color:inherit;border:1px solid #56827d;border-radius:6px;padding:7px;margin:3px}
+section{background:#173234;padding:14px;border-radius:12px;margin:14px 0}
+svg{width:100%;display:block}text{fill:#cbdfd6;font:14px system-ui}
+#legend{display:flex;flex-wrap:wrap;justify-content:space-around;font-weight:600}
+input{width:100%;accent-color:#ffd280}label{display:block}
+table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #335554;padding:6px}td:first-child,th:first-child{text-align:left}
+@media(max-width:650px){table{font-size:13px}td,th{padding:4px}section{padding:6px}}
+</style>
+<small>C7 &nbsp; / &nbsp; TREEDALE FOUNDING STUDY</small>
+<h1>After reopening</h1>
+<p>For 60 days, two sites host supper. One closes on day 61. On day 121 it reopens in one history and stays closed in another. A third history keeps both sites open throughout.</p>
+<select id="layout" aria-label="Layout"></select><select id="seed" aria-label="Population"></select>
+<select id="metric" aria-label="Measure">
+<option value="bridges">Cross-group contacts</option><option value="cross">Cross-group rumour reach</option>
+<option value="reach">Total rumour reach</option><option value="different">Different contact from always open</option>
+<option value="original">Same contact as day 60</option><option value="continuous">Uninterrupted since day 60</option>
+</select>
+<section><div id="legend"></div><div id="plot"></div>
+<label id="label" for="day"></label><input type="range" min="0" max="12" value="12" id="day">
+<div id="table"></div></section>
+<p id="detail"></p>
+<small>Each resident has one active learned contact at most. Groups follow the two original supper sites. At each checkpoint every resident independently starts one rumour. Reach counts other recipients summed across origins. The chart connects sampled days. All values are totals for the selected trials. <a href="supper_links.html">View the day 60 networks</a></small>
+<script>
+const data=__DATA__,el=id=>document.getElementById(id);
+const arms=['open','temporary','closed'],names=['Always open','Reopens','Stays closed'],colors=['#92e1bd','#ffd280','#b5b9ff'];
+const days=data[0].trials[0].rows.map(r=>r.day);
+el('layout').innerHTML='<option>All layouts</option>'+data.map(d=>'<option>'+(d.detail===42?'Control ':'Forest ')+d.detail+' · '+d.order+'</option>').join('');
+el('seed').innerHTML='<option>All populations</option>'+data[0].trials.map(t=>'<option>Population '+t.seed+'</option>').join('');
+el('legend').innerHTML=names.map((n,i)=>'<span style="color:'+colors[i]+'">━ '+n+'</span>').join('');
+function show(){
+ const l=el('layout').selectedIndex,s=el('seed').selectedIndex,m=el('metric').value,k=+el('day').value;
+ const trials=(l?[data[l-1]]:data).flatMap(d=>s?[d.trials[s-1]]:d.trials);
+ const total=(i,a,key)=>trials.reduce((v,t)=>v+t.rows[i][a][key],0);
+ const values=arms.map(a=>days.map((_,i)=>total(i,a,m)));
+ const top=4*Math.ceil(Math.max(1,...values.flat())/4);
+ const x=d=>62+(d-60)*6,y=v=>268-222*v/top;
+ let svg='<svg viewBox="0 0 815 305" role="img" aria-label="Checkpoint totals for the three histories"><rect x="62" y="36" width="360" height="232" fill="#213f40"/><text x="242" y="23" text-anchor="middle">Closure</text><text x="602" y="23" text-anchor="middle">After reopening</text>';
+ for(let j=0;j<=4;j++){
+  const v=j*top/4;
+  svg+='<path d="M62 '+y(v)+'h720" stroke="#3b5658"/><text x="54" y="'+(y(v)+5)+'" text-anchor="end">'+v+'</text>';
+ }
+ for(let d=60;d<=180;d+=15)svg+='<text x="'+x(d)+'" y="291" text-anchor="middle">'+d+'</text>';
+ svg+='<path d="M'+x(days[k])+' 36v232" stroke="#efe8d2" stroke-dasharray="4 4"/>';
+ for(const i of [2,0,1]){
+  svg+='<polyline fill="none" stroke="'+colors[i]+'" stroke-width="3" points="'+days.map((d,j)=>x(d)+','+y(values[i][j])).join(' ')+'"/>';
+  svg+='<circle cx="'+x(days[k])+'" cy="'+y(values[i][k])+'" r="5" fill="'+colors[i]+'"/>';
+ }
+ el('plot').innerHTML=svg+'</svg>';
+ el('label').textContent='Day '+days[k]+' · '+trials.length+' trials · '+trials.reduce((v,t)=>v+t.residents,0)+' resident records';
+ const columns=Array.from(el('metric').options);
+ el('table').innerHTML='<table><tr><th>Day '+days[k]+'</th>'+names.map((n,i)=>'<th style="color:'+colors[i]+'">'+n+'</th>').join('')+'</tr>'+columns.map(o=>'<tr><td>'+o.textContent+'</td>'+arms.map(a=>'<td>'+total(k,a,o.value)+'</td>').join('')+'</tr>').join('')+'</table>';
+ el('detail').textContent=days[k]<=120?'The two closure histories share the same supper site and encounters until day 120.':'Of '+total(6,'temporary','gained')+' active contacts that crossed groups on day 120 and differed from day 60, '+total(k,'temporary','gained')+' are active now in the reopened history. '+total(k,'temporary','returned')+' residents have regained a day 60 contact that was absent on day 120.';
+}
+for(const id of ['layout','seed','metric'])el(id).onchange=show;
+el('day').oninput=show;
+show();
+</script></html>
