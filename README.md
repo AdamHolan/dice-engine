@@ -14,6 +14,8 @@ DICE is an experimental tabletop RPG engine written in C17. A human or AI game m
 
 *Same seed, different terrain settings. Each map covers 50 × 50 km. [Compare all six landscapes across three seeds.](docs/regions.md)*
 
+**Building DICE · 01** — [How much memory does a person need?](https://adamholan.github.io/dice/) explores four-bit NPC traits, activity scoring and 80 simulated years of recognition. [Agent view](https://adamholan.github.io/dice/agent.html) · [Python example](https://adamholan.github.io/dice/memory_demo.py)
+
 ## A theft nobody hears about
 
 In a simulation of 129 residents, a visitor takes 40 units of money from one person. Nobody spreads the news.
