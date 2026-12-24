@@ -136,7 +136,7 @@ def prior_save_has_pending_arrow(save):
     tick = spell_result(save, "burn", "enemy-melee", "", 1, 2, 3)
     assert tick["details"]["delayed_damage"] == [burn("worker", "mage", 5, 5)]
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
 
 
 if __name__ == "__main__":

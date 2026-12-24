@@ -43,6 +43,8 @@ ATTACK_CAST_STEPS = {
     "chill-touch": "check-counterspell",
 }
 PROP_ATTACKS = {"fire-bolt"}
+# Lowest legal slots for the native zones that accept authored trigger pools.
+TRIGGER_MIN_LEVEL = {"black-tentacles": 4, "insect-plague": 5}
 TURN_CONDITIONS = {
     "frost-slowed": "TD_FROST_SLOWED",
     "shocked": "TD_SHOCKED",
@@ -249,7 +251,8 @@ def compile_document(document, migrated_defaults=()):
                 required = required | {"resolve-restraint"}
         elif kind == "area-trigger-spell":
             fields.update(("roll_timing", "save_success", "pool_scope"))
-            if slug == "moonbeam":
+            minimum = TRIGGER_MIN_LEVEL.get(slug)
+            if minimum is None:
                 check("pool" not in definition and "second_pool" not in definition,
                       f"{slug}: native trigger adapter does not support authored damage pools")
             check(definition.get("roll_timing") == "after-each-save", f"{slug}: unsupported trigger roll timing")
@@ -270,6 +273,10 @@ def compile_document(document, migrated_defaults=()):
                       f"{slug}: trigger pool needs bounded base level, count, sides, bonus, and scaling")
                 pool_base_level, pool_per_slot = pool["base_level"], pool["per_slot"]
                 count, sides, bonus = pool["count"], pool["sides"], pool.get("bonus", 0)
+                # Scaling is nonnegative. Both groups share the base, but each
+                # must still roll at least one die at the lowest legal slot.
+                check(count + (minimum - pool_base_level) * pool_per_slot >= 1,
+                      f"{slug}: trigger pool needs at least one die at slot {minimum}")
             if "second_pool" in definition:
                 fields.update(("second_pool", "second_damage_type"))
                 second = definition["second_pool"]
@@ -280,7 +287,10 @@ def compile_document(document, migrated_defaults=()):
                       and integer(second.get("per_slot"), 0, 10) and integer(second.get("bonus", 0), 0, 100)
                       and isinstance(damage_name, str) and damage_name in DAMAGE_TYPES,
                       f"{slug}: second_pool needs bounded dice and a supported second_damage_type")
-                check(count > 0 and count + second["count"]
+                check(count > 0, f"{slug}: second_pool requires a trigger pool")
+                check(second["count"] + (minimum - pool_base_level) * second["per_slot"] >= 1,
+                      f"{slug}: second_pool needs at least one die at slot {minimum}")
+                check(count + second["count"]
                       + (9 - pool_base_level) * (pool_per_slot + second["per_slot"]) <= 64,
                       f"{slug}: combined trigger pools exceed the 64-die limit")
                 second_count, second_sides = second["count"], second["sides"]

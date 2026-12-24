@@ -259,7 +259,7 @@ def upgrade():
     assert not t.dm('pressure')['plates']
     assert 'pressure' not in move(t,'go','Gallery')
     with sqlite3.connect(t.save) as db:
-        assert db.execute('PRAGMA user_version').fetchone()==(81,)
+        assert db.execute('PRAGMA user_version').fetchone()==(82,)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
 
 

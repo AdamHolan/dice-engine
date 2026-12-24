@@ -185,8 +185,9 @@ bool td_chain_attack(sqlite3 *db, TdPlayState *state, TdEncounter *e, TdPlayDice
     TdMeleeResult attack;
     int ac = td_combatant_ac(state, e, target) + td_board_cover(e, seat, target);
     if (!td_condition_attack_edge(state, e, dice, seat, target, TD_DEX, paralyzed, false, &edge, error)
-        || !td_resolve_attack(dice, rule->to_hit, ac, rule->piercing_die, rule->bonus, 0,
-                              edge, paralyzed, &attack, error)) return false;
+        || !td_combat_attack_dice(state, e, seat, dice,
+            rule->to_hit, ac, 1, rule->piercing_die, rule->bonus, 0,
+            NULL, edge, paralyzed, &attack, error)) return false;
     // The opening strike can become observable as the spirit appears.
     dice->chain_observed = td_actor_visible(e, e->fighters, spirit)
         && td_actor_visible(e, e->fighters, &e->fighters[target]);
@@ -194,8 +195,9 @@ bool td_chain_attack(sqlite3 *db, TdPlayState *state, TdEncounter *e, TdPlayDice
         TdDamagePart parts[2] = {{attack.damage, TD_PIERCING}, {0, TD_POISON}};
         if (rule->poison_d6) {
             int total;
-            if (!td_resolve_save(dice, td_fighter_save_modifier(state, e, target, TD_CON), rule->con_dc,
-                    td_condition_save_edge(e, target, TD_CON), &total, &dice->chain_saved, error)) return false;
+            if (!td_combat_save(state, e, target, dice,
+                td_fighter_save_modifier(state, e, target, TD_CON), rule->con_dc,
+                td_condition_save_edge(e, target, TD_CON), &total, &dice->chain_saved, error)) return false;
             for (int i = 0; i < rule->poison_d6; ++i) {
                 int roll = td_play_die(dice, 6, error);
                 if (!roll) return false;

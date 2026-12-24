@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 from actor_effects import caster
+from clouds import position
 from smoke import run
 from spell_slots import start_caster
 from conditions import actor_view
@@ -258,7 +259,7 @@ def migrated_shifted_timber(save):
     assert (props(save)["timber"]["x"], props(save)["timber"]["y"]) == (9, 5)
 
 
-def damage_timber(save, folder):
+def prepare_timber_attack(save, folder):
     start_caster(save, 5)
     prepared = json.loads(MILL.read_text())
     prepared["layout"]["entrances"][0]["x"] = 7
@@ -266,6 +267,28 @@ def damage_timber(save, folder):
     path.write_text(json.dumps(prepared))
     run("scene-prepare", save, path)
     play(save, "road", "move", "South Road")
+
+
+def mocked_prop_attacks(save, folder):
+    prepare_timber_attack(save, folder)
+    run("npc-add", save, "mage", "Mage", "South Road", "archmage", "99", "0", "0")
+    act(save, "fight", "fight", "mage", 1, 19)
+    position(save, "mage", 4, 4)
+    act(save, "mock", "enemy-cast", "vicious-mockery", 1, 1, 1, 1, 1)
+    act(save, "approach", "step", "8,4")
+    # No adjacent enemy or other source of disadvantage on either roll.
+    for branch, action, target in ((save, "attack", "prop:timber"),
+                                   (clone_save(save, "-spell"), "cast", "fire-bolt prop:timber")):
+        miss = act(branch, "miss", action, target, 19, 1)
+        assert [die["sides"] for die in miss["rolls"]] == [20, 20]
+        assert miss["details"]["events"][0]["type"] == "object-attack-missed"
+        event, = miss["details"]["condition_events"]
+        assert (event["type"], event["condition"], event["source"], event["target"]) == (
+            "condition-consumed", "mocked", "mage", "worker")
+
+
+def damage_timber(save, folder):
+    prepare_timber_attack(save, folder)
     with sqlite3.connect(save) as db:
         db.executescript("DROP TABLE scene_prop_damage; PRAGMA user_version=44;")
     assert props(save)["timber"]["hp"] == 18
@@ -322,7 +345,7 @@ def damage_timber(save, folder):
     act(save, "return-to-gate", "step", "8,4")
     assert "withdraw to Treedale South Gate" in play(save, "leave", "withdraw", "Treedale South Gate")
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
@@ -484,7 +507,7 @@ def migrated_legacy(save, folder):
         db.execute("PRAGMA user_version=19")
     assert props(save)["crate"]["moved"] and props(save)["crate"]["reachable"]
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
     assert "already prepared or has been visited" in run("scene-prepare", save, MILL, fail=True)
 
 
@@ -528,6 +551,7 @@ if __name__ == "__main__":
             tactical_passage(root / "passage.sqlite", root)
             migrated_shifted_timber(root / "shifted.sqlite")
             damage_timber(root / "damage.sqlite", root)
+            mocked_prop_attacks(root / "mocked.sqlite", root)
             prop_fire_lights_the_board(root / "fire-props.sqlite", root)
             fire_spreads_on_the_world_clock(root / "spread.sqlite", root)
             migrated_legacy(root / "legacy.sqlite", root)

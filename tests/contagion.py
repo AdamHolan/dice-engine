@@ -66,7 +66,7 @@ def schema_migration(save):
         db.executescript("DROP TABLE contagion_effect; PRAGMA user_version=52;")
     look(save)
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("SELECT count(*) FROM sqlite_schema WHERE name='contagion_effect'").fetchone() == (1,)
 
 
@@ -94,7 +94,7 @@ def condition_migration(save):
         db.execute("PRAGMA user_version=53")
     look(save)
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("SELECT source,target,kind,expires_round FROM encounter_condition").fetchall() == [(0, 1, 4, 1)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
 

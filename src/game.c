@@ -193,7 +193,7 @@ static bool load_play_state(TdCampaign *campaign, TdPlayState *state, bool *pres
     sqlite3_finalize(statement);
     return ok && (!*present || (td_actor_get(campaign, actor_id, &state->actor, error)
         && load_fighter_uses(db, state, error) && td_zone_load(db, state, error)
-        && td_load_held_spell(db, state, error)));
+        && td_load_held_spell(db, state, error) && td_load_bless(db, state, error)));
 }
 
 bool td_game_advance_saved_clock(sqlite3 *db, TdError *error)
@@ -226,12 +226,13 @@ bool td_save_play_state(sqlite3 *db, const TdPlayState *state, bool first, TdErr
     if (!td_prepare(db, &statement, first ? insert : update, error)) return false;
     td_bind_text(statement, 1, state->actor.id);
     td_bind_text(statement, 2, state->location_id);
+    bool encounter_effect = state->concentration == TD_HELD_SPELL || state->concentration == TD_BLESS;
     const int values[] = {
         state->seconds, state->copper, state->hp, state->max_hp, state->armor_class, state->job,
         state->secured_at, state->found_culvert, state->stew_stock, state->spell_slots[0],
-        state->concentration == TD_HELD_SPELL ? 0 : state->concentration_until, state->death_successes, state->death_failures, state->spell_slots[2], state->spell_slots[1],
+        encounter_effect ? 0 : state->concentration_until, state->death_successes, state->death_failures, state->spell_slots[2], state->spell_slots[1],
         state->hit_dice, state->last_long_rest, state->caster_loadout,
-        state->concentration == TD_HELD_SPELL ? TD_CONCENTRATION_NONE : state->concentration,
+        encounter_effect ? TD_CONCENTRATION_NONE : state->concentration,
         td_pack_spell_slots(state->spell_slots, 3), state->petrified, state->caltrops_wound,
     };
     for (size_t i = 0; i < sizeof values / sizeof values[0]; ++i) {
@@ -264,7 +265,7 @@ bool td_save_play_state(sqlite3 *db, const TdPlayState *state, bool first, TdErr
         ok = td_step_done(db, statement, error);
         sqlite3_finalize(statement);
     }
-    return ok && td_zone_save(db, state, error);
+    return ok && td_zone_save(db, state, error) && td_save_bless(db, state, error);
 }
 
 bool td_find_location(sqlite3 *db, const char *name, char id[TD_LOCATION_ID_SIZE], TdError *error)
@@ -743,6 +744,46 @@ static bool describe_spell_attacks(TdGameResult *result, const TdSpellAttacks *c
         || td_fail(error, "The spell attack receipt reached its size limit.");
 }
 
+static bool describe_modifiers(const TdPlayDice *dice, const TdPlayState *state, const TdPlayState *previous,
+                               char *details, size_t capacity, size_t *used, TdError *error)
+{
+    const TdModifierSource *cast = &dice->bless_cast;
+    if (dice->bless_level) {
+        char recipients[TD_FIGHTERS_MAX * (TD_MAX_ACTOR_ID + 40)] = "";
+        size_t n = 0;
+        for (size_t i = 0; i < cast->recipient_count; ++i) {
+            TdTargetRef target = {.kind = TD_TARGET_ACTOR, .actor = cast->recipients[i]};
+            if (i) recipients[n++] = ',';
+            if (!td_target_ref_json(&target, recipients + n, sizeof recipients - n))
+                return td_fail(error, "Cannot describe Bless recipient.");
+            n += strlen(recipients + n);
+        }
+        char timing[80] = "";
+        if (!dice->countered)
+            snprintf(timing, sizeof timing, ",\"applied_at\":%d,\"expires\":%d", cast->applied_at, cast->expires);
+        int written = snprintf(details + *used, capacity - *used,
+            ",\"bless\":{\"status\":\"%s\",\"origin_cast_id\":\"%s\",\"caster\":\"%s\",\"level\":%d%s,"
+            "\"recipients\":[%s]}",
+            dice->countered ? "countered" : "applied", cast->origin.id, cast->caster.id, dice->bless_level,
+            timing, recipients);
+        if (written < 0 || (size_t)written >= capacity - *used) return td_fail(error, "Bless receipt too large.");
+        *used += (size_t)written;
+    }
+    if (previous->concentration == TD_BLESS && (td_active_concentration(state) != TD_BLESS
+        || strcmp(previous->bless.origin.id, state->bless.origin.id))) {
+        int written = snprintf(details + *used, capacity - *used,
+            ",\"bless_ended\":{\"origin_cast_id\":\"%s\"}", previous->bless.origin.id);
+        if (written < 0 || (size_t)written >= capacity - *used) return td_fail(error, "Bless cleanup receipt too large.");
+        *used += (size_t)written;
+    }
+    if (dice->modifier_events[0]) {
+        int written = snprintf(details + *used, capacity - *used, ",\"roll_modifiers\":[%s]", dice->modifier_events);
+        if (written < 0 || (size_t)written >= capacity - *used) return td_fail(error, "Roll receipt too large.");
+        *used += (size_t)written;
+    }
+    return true;
+}
+
 static bool describe_outcome(TdPlayDice *dice, const TdPlayState *state,
                              const TdPlayState *previous, TdError *error)
 {
@@ -865,8 +906,6 @@ static bool describe_outcome(TdPlayDice *dice, const TdPlayState *state,
         used += (size_t)snprintf(details + used, capacity - used, ",\"sneak_attack\":{\"damage\":%d}", dice->sneak_damage);
     if (dice->cloud_events[0])
         used += (size_t)snprintf(details + used, capacity - used, ",\"cloud_events\":[%s]", dice->cloud_events);
-    if (dice->hazard_events[0])
-        used += (size_t)snprintf(details + used, capacity - used, ",\"hazard_events\":[%s]", dice->hazard_events);
     if (dice->stood_actor[0])
         used += (size_t)snprintf(details + used, capacity - used,
             ",\"stand\":{\"actor\":\"%s\",\"movement_feet\":%d}", dice->stood_actor, dice->stood_feet);
@@ -1171,6 +1210,14 @@ static bool describe_outcome(TdPlayDice *dice, const TdPlayState *state,
             return td_fail(error, "The event ownership receipt reached its size limit.");
         used += (size_t)written;
     }
+    if (dice->hazard_events[0]) {
+        if (used >= capacity) return td_fail(error, "The hazard receipt reached its size limit.");
+        written = snprintf(details + used, capacity - used, ",\"hazard_events\":[%s]", dice->hazard_events);
+        if (written < 0 || (size_t)written >= capacity - used)
+            return td_fail(error, "The hazard receipt reached its size limit.");
+        used += (size_t)written;
+    }
+    if (!describe_modifiers(dice, state, previous, details, capacity, &used, error)) return false;
     if (used + 2 > capacity) return td_fail(error, "The command detail receipt reached its size limit.");
     memcpy(details + used, "}", 2);
     if (!describe_area_cast(dice->result, state, &dice->area_cast, error)) return false;

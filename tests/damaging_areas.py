@@ -71,6 +71,8 @@ def caster_loses_own_tentacles(save):
     result = spell_result(save, "start-mage-turn", "end-turn", "", 1, 1, 1, 1)
     ended, caught = result["details"]["hazard_events"]
     assert ended["type"] == "condition-concentration-ended"
+    assert ended["released_holds"] == [{"target": "mage", "still_restrained": False}]
+    assert "released_holds" not in caught
     assert caught["type"] == "damage" and caught["trigger"] == "turn-start" and caught["damage"] == 3
     assert [event["type"] for event in result["details"]["rule_events"]] == [
         "area-targets-selected", "damage-pool-rolled", "damage", "restraint-resolved",
@@ -139,10 +141,15 @@ def insect_plague_cast_entry_and_end(save):
     assert [event.get("target", {}).get("id") for event in result["details"]["rule_events"]] == [
         None, "mage", "mage", "mage",
     ]
-    spell_result(save, "ward-holds", "enemy-turn", "")
+    # The ward is still inside the area. Pin this save and the upcast pool too.
+    result = spell_result(save, "ward-holds", "enemy-turn", "", 20, *([3] * 5))
+    hit, = result["details"]["hazard_events"]
+    assert hit["target"] == "ward" and hit["trigger"] == "turn-end"
+    assert hit["saved"] and hit["rolled_damage"] == 15 and hit["damage"] == 7
     result = spell_result(save, "enter", "step", "7,4", 1, *([1] * 5), 20)
     hit, = result["details"]["hazard_events"]
     assert hit["trigger"] == "entry" and hit["damage"] == 5 and hit["target"] == "worker"
+    assert hit["origin_cast_id"] == "plague"
     assert [event["type"] for event in result["details"]["rule_events"]] == [
         "area-targets-selected", "saving-throw", "damage-pool-rolled", "damage",
     ]
@@ -163,7 +170,7 @@ def upgrade_preserves_restraint(save):
         db.execute("PRAGMA user_version=41")
     assert actor_view(save, "mage")["restrained"] and look(save)["concentration"] == "Web"
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
@@ -202,7 +209,7 @@ def active_area_schema_migration(save):
                               "rule_snapshot_version,rule_roll_timing,rule_pool_scope,rule_save_numerator,"
                               "rule_save_denominator,rule_step_count FROM encounter_cloud WHERE kind=24").fetchone()
         assert migrated[:13] == active and migrated[13:] == (0, 0, 0, 0, 1, 0)
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         receipts = db.execute("SELECT id,action,dice FROM game_event ORDER BY sequence").fetchall()
     replay = spell_result(save, "plague", "cast", "insect-plague 11,4", 1, 1, 2, 3, 4)
@@ -210,6 +217,7 @@ def active_area_schema_migration(save):
     with sqlite3.connect(save) as db:
         assert db.execute("SELECT id,action,dice FROM game_event ORDER BY sequence").fetchall() == receipts
     trigger = spell_result(save, "after-migration", "enemy-turn", "", *([1] * 5))
+    assert "origin_cast_id" not in trigger["details"]["hazard_events"][0]
     assert trigger["details"]["hazard_events"]
     with sqlite3.connect(save) as db:
         snapshot = db.execute("SELECT rule_snapshot_version,rule_roll_timing,rule_pool_scope,rule_save_numerator,"
@@ -233,7 +241,7 @@ def active_pool_snapshot_migration(save):
         db.execute("PRAGMA user_version=56")
     assert look(save)["concentration"] == "Insect Plague"
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         snapshot = db.execute("SELECT rule_snapshot_version,rule_save_numerator,rule_save_denominator,"
                               "rule_pool_base_level,rule_pool_count,rule_pool_sides,rule_pool_per_slot "
@@ -269,7 +277,7 @@ def active_v57_snapshot_migration(save):
         snapshot = db.execute("SELECT rule_snapshot_version,rule_pool_count,rule_pool_sides,"
                               "rule_second_pool_count FROM encounter_cloud WHERE kind=24").fetchone()
         assert snapshot == (3, 4, 10, 0)
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
 
 

@@ -92,12 +92,16 @@ $(BUILD)/treedale: $(BUILD)/main.o $(BUILD)/libtreedale.a
 $(BUILD)/combat-fixture: tests/combat_fixture.c src/game_internal.h $(BUILD)/libtreedale.a
 	$(CC) $(CPPFLAGS) -Isrc $(CFLAGS) $(WARNINGS) $(LDFLAGS) -o $@ $< $(BUILD)/libtreedale.a $(SQLITE_LIBS)
 
+$(BUILD)/pending-save: tests/pending_save.c src/game_internal.h $(BUILD)/libtreedale.a
+	$(CC) $(CPPFLAGS) -Isrc $(CFLAGS) $(WARNINGS) $(LDFLAGS) -o $@ $< $(BUILD)/libtreedale.a $(SQLITE_LIBS)
+
 # Historical command transcripts depend on implicit turn advancement.
 test: export TREEDALE_TURN_MODE=classic
-test: $(BUILD)/treedale $(BUILD)/combat-fixture
+test: $(BUILD)/treedale $(BUILD)/combat-fixture $(BUILD)/pending-save
 	python3 -B tests/dm_act.py $(BUILD)/treedale
 	python3 -B tests/dm_memory.py $(BUILD)/treedale
 	$(BUILD)/combat-fixture
+	python3 -B tests/pending_save.py $(BUILD)/pending-save
 	python3 tests/smoke.py $(BUILD)/treedale
 	python3 -B tests/willowbank.py $(BUILD)/treedale
 	python3 -B tests/portable_start.py $(BUILD)/treedale
@@ -155,6 +159,9 @@ test: $(BUILD)/treedale $(BUILD)/combat-fixture
 	python3 -B tests/area_damage_parts.py $(BUILD)/treedale
 	python3 -B tests/ice_storm.py $(BUILD)/treedale
 	python3 -B tests/direct_save_riders.py $(BUILD)/treedale
+	python3 -B tests/bless.py $(BUILD)/treedale
+	python3 -B tests/modifier_timing.py $(BUILD)/treedale
+	python3 -B tests/effect_identity.py $(BUILD)/treedale
 	python3 -B tests/target_rejections.py $(BUILD)/treedale
 	python3 -B tests/scorching_ray.py $(BUILD)/treedale
 	python3 -B tests/conditions.py $(BUILD)/treedale
@@ -195,7 +202,7 @@ test: $(BUILD)/treedale $(BUILD)/combat-fixture
 	python3 -B tests/narrator.py $(BUILD)/treedale
 
 clean:
-	$(RM) $(BUILD)/dice $(BUILD)/treedale $(BUILD)/combat-fixture $(BUILD)/libtreedale.a $(BUILD)/*.o $(BUILD)/*.d $(SPELL_INCLUDES)
+	$(RM) $(BUILD)/dice $(BUILD)/treedale $(BUILD)/combat-fixture $(BUILD)/pending-save $(BUILD)/libtreedale.a $(BUILD)/*.o $(BUILD)/*.d $(SPELL_INCLUDES)
 	$(RM) $(OWNERSHIP_TEST_BUILD)/treedale $(OWNERSHIP_TEST_BUILD)/combat-fixture $(OWNERSHIP_TEST_BUILD)/libtreedale.a $(OWNERSHIP_TEST_BUILD)/*.o $(OWNERSHIP_TEST_BUILD)/*.d $(OWNERSHIP_TEST_BUILD)/*.inc
 
 -include $(OBJECTS:.o=.d) $(BUILD)/main.d

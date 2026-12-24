@@ -5,6 +5,8 @@ import json
 import sqlite3
 import tempfile
 
+from effect_identity import check_recasts
+from healing import spell_result
 from smoke import BUNDLE, PACK, run
 from willowbank import play, remove_zones_schema
 
@@ -37,7 +39,7 @@ def persistent_damage(save):
     assert "You move Moonbeam to 7,4." in play(save, "relocate", "move-beam", "7,4")
     assert "HP 10/11" in run("npc", save, "watch")
     with sqlite3.connect(save) as db:
-        assert db.execute("SELECT x,y FROM moonbeam").fetchone() == (7, 4)
+        assert db.execute("SELECT x,y,origin_cast_id FROM moonbeam").fetchone() == (7, 4, "cast")
         assert db.execute("SELECT concentration_until FROM play_state").fetchone() == (63660,)
     play(save, "guard-again", "enemy-melee", "--dice", "1")
     play(save, "disengage", "disengage")
@@ -46,9 +48,10 @@ def persistent_damage(save):
     play(save, "outside", "step", "5,6")
     assert "Moonbeam deals" not in play(save, "reenter", "step", "6,5")
     play(save, "end", "end-turn")
-    starts_in_beam = play(save, "turn-start", "enemy-turn", "--dice", "20", "1", "1", "1")
-    assert "Moonbeam deals 1 radiant damage to Reed" in starts_in_beam
-    assert "Concentration breaks" in starts_in_beam and "* Moonbeam" not in run("look", save)
+    starts_in_beam = spell_result(save, "turn-start", "enemy-turn", "", 20, 1, 1, 1)
+    assert "Moonbeam deals 1 radiant damage to Reed" in starts_in_beam["message"]
+    assert "Concentration breaks" in starts_in_beam["message"] and "* Moonbeam" not in run("look", save)
+    assert starts_in_beam["details"]["rule_events"][-1]["origin_cast_id"] == "cast"
     with sqlite3.connect(save) as db:
         assert db.execute("SELECT count(*) FROM moonbeam").fetchone() == (0,)
     backup, = save.parent.glob(save.name + ".v8-backup.*")
@@ -78,11 +81,13 @@ def active_profile_migration(save):
         db.executescript("ALTER TABLE moonbeam DROP COLUMN save_success_numerator;"
                          "ALTER TABLE moonbeam DROP COLUMN save_success_denominator;"
                          "ALTER TABLE moonbeam DROP COLUMN roll_pool_guard;"
+                         "ALTER TABLE moonbeam DROP COLUMN origin_cast_id;"
                          "PRAGMA user_version=54;")
     assert "Concentrating on Moonbeam" in run("look", save)
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("SELECT x,y,level,save_success_numerator,save_success_denominator,roll_pool_guard FROM moonbeam").fetchone() == (5, 4, 2, 1, 2, 0)
+        assert db.execute("SELECT origin_cast_id FROM moonbeam").fetchone() == (None,)
         assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         receipts = db.execute("SELECT id,action,dice FROM game_event ORDER BY sequence").fetchall()
     assert "(replayed)" in play(save, "beam", "cast", "moonbeam 5,4", "--dice", "20", "3", "4")
@@ -149,6 +154,7 @@ def deterministic_entry(first, second):
         result = json.loads(run("play-json", save, "entry", "worker", "step", "6,5",
                                 "--dice", "20", "3", "3", "20"))
         assert result.get("rolls"), result
+        assert result["details"]["rule_events"][-1]["origin_cast_id"] == "beam"
         receipts.append(result)
     assert receipts[0] == receipts[1]
     assert receipts[0]["rolls"] == [
@@ -167,6 +173,7 @@ def main():
         active_profile_migration(folder / "active-profile-migration.sqlite")
         failed_followup_preserves_committed_area(folder / "failed-followup.sqlite")
         deterministic_entry(folder / "entry-repeat-a.sqlite", folder / "entry-repeat-b.sqlite")
+        check_recasts(folder)
     print("Saved Moonbeam areas, relocation, damage triggers, concentration and expiration passed.")
 
 

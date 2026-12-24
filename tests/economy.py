@@ -60,7 +60,7 @@ def trade(save):
         assert db.execute("SELECT name,quantity FROM inventory ORDER BY name").fetchall() == [
             ("Arrows", 20), ("Quarterstaff", 1), ("Shortbow", 1),
         ]
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     backup, = save.parent.glob(save.name + ".v11-backup.*")
     with sqlite3.connect(backup) as db:

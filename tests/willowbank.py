@@ -225,7 +225,7 @@ def migrate_existing_save(save):
                          " DROP TABLE inventory; DROP TABLE play_state; PRAGMA user_version=1;")
     assert "saved-roll" in run("history", save)
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("SELECT name FROM actor").fetchone() == ("Old character",)
         assert db.execute("SELECT count(*) FROM game_event").fetchone() == (0,)
     backups = list(save.parent.glob(save.name + ".v1-backup.*"))
@@ -273,7 +273,7 @@ def migrate_active_encounter(save):
     play(save, "rat-miss", "enemy-turn", "--dice", "2")
     play(save, "leave", "withdraw")
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("SELECT count(*) FROM encounter").fetchone() == (0,)
     backups = list(save.parent.glob(save.name + ".v2-backup.*"))
     assert len(backups) == 1 and backups[0].stat().st_mode & 0o777 == 0o600

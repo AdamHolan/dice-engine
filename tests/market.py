@@ -86,7 +86,7 @@ def market_migration(save):
     play(save, "to-yard", "move", "Carters' Yard")
     assert "Tern Ash (yard-porter)" in run("look", save)
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("SELECT copper FROM npc_purse WHERE npc_id='yard-porter'").fetchone() == (18,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 

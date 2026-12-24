@@ -175,7 +175,7 @@ def migration(save):
         db.execute("PRAGMA user_version=16")
     assert "Concentrating on Shield of Faith" in run("look", save)
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 

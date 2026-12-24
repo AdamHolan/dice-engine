@@ -117,7 +117,7 @@ def upgrade_existing_web(save):
         db.execute("PRAGMA user_version=42")
     assert actor_view(save, "mage")["restrained"] and look(save)["concentration"] == "Web"
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 

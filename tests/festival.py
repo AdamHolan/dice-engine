@@ -71,7 +71,7 @@ def migrate_after_dawn(save):
     play(save, "take-road", "move", "South Road")
     assert "Treedale South Gate" in run("look", save)
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
         assert db.execute("SELECT copper FROM npc_purse WHERE npc_id='willowbank-festival-tess'").fetchone() == (30,)
 

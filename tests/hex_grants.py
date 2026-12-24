@@ -106,5 +106,5 @@ with tempfile.TemporaryDirectory() as tmp:
     assert look(s)==before
     assert len(list(root.glob('upgrade.sqlite.v60-backup.*')))==1
     with sqlite3.connect(s) as db:
-        assert db.execute('PRAGMA user_version').fetchone()==(81,)
+        assert db.execute('PRAGMA user_version').fetchone()==(82,)
     print('Hex DM, opposed checks and upgrade passed')

@@ -1,0 +1,90 @@
+{
+  "sample": {
+    "first": 0, "last": 99, "count": 100,
+    "demo": 42, "terrain_version": "C2.1",
+    "terrain_digest": "4414268328290ae69dc7b684c17a2834b1d8cab65ad601270b2de0c8cdfc31f2",
+    "site_id": "env1-21540adefc92b7f6e0adf38a8bc41a6d426531ffd413e98e67335aa130a35ba9",
+    "nodes": {
+      "yard": [400,800,11566], "west": [450,800,12453],
+      "east": [610,800,12418], "pit": [660,800,12212]
+    },
+    "profile_cm": [
+      11566,11693,11846,12035,12245,12453,12642,12822,12999,
+      13173,13321,13442,13529,13573,13582,13569,13505,13353,
+      13130,12874,12628,12418,12245,12133,12099,12137,12212
+    ]
+  },
+  "worked": {
+    "site": {
+      "id": "worked-v1", "rejection": null,
+      "nodes": {
+        "yard": [0,90,5000], "west": [50,90,5000],
+        "east": [130,90,5000], "pit": [180,90,5000]
+      }
+    },
+    "surface": {
+      "site": "worked-v1", "kind": "surface", "block": null, "reasons": [],
+      "nodes": {
+        "yard": [0,90,5000], "west": [50,90,5000],
+        "east": [130,90,5000], "pit": [180,90,5000]
+      },
+      "edges": [
+        {"id":"s_road","a":"yard","b":"pit","width_cm":300,
+         "path":[[0,90,5000],[0,0,5100],[180,0,5100],[180,90,5000]],
+         "seconds":{"foot":[360,360],"cart":[360,360]}},
+        {"id":"s_west","a":"yard","b":"west","width_cm":240,
+         "path":[[0,90,5000],[50,90,5000]],
+         "seconds":{"foot":[45,45],"cart":[50,50]}},
+        {"id":"s_east","a":"east","b":"pit","width_cm":240,
+         "path":[[130,90,5000],[180,90,5000]],
+         "seconds":{"foot":[40,40],"cart":[50,50]}}
+      ]
+    },
+    "histories": {
+      "untouched": {
+        "site":"worked-v1","kind":"untouched","block":null,"reasons":["No extraction"],
+        "nodes":{"west":[50,90,5000],"east":[130,90,5000]},"edges":[]
+      },
+      "working": {
+        "site":"worked-v1","kind":"working","block":null,"reasons":[],
+        "nodes":{"west":[50,90,5000],"east":[130,90,5000]},
+        "stops":{"west":"Example clay exhausted","east":"Example clay exhausted"},
+        "edges":[
+          {"id":"b_cut","a":"west","b":"east","width_cm":130,
+           "path":[[50,90,5000],[90,90,5020],[130,90,5000]],
+           "seconds":{"foot":[65,65],"cart":[null,null]}}
+        ]
+      },
+      "abandoned": {
+        "site":"worked-v1","kind":"abandoned","reasons":[],
+        "block":{"id":"staging","edge":"b_cut","index":1},
+        "nodes":{"west":[50,90,5000],"east":[130,90,5000]},
+        "stops":{"west":"Example clay exhausted","east":"Example clay exhausted"},
+        "edges":[
+          {"id":"b_cut","a":"west","b":"east","width_cm":130,
+           "path":[[50,90,5000],[90,90,5020],[130,90,5000]],
+           "seconds":{"foot":[65,65],"cart":[null,null]}}
+        ]
+      }
+    },
+    "events": [
+      {"id":"clear-1","at_s":10,"kind":"clear","block":"staging"},
+      {"id":"seen-1","at_s":11,"kind":"inspect","actor":"walker","edges":["b_cut"]},
+      {"id":"seen-2","at_s":11,"kind":"inspect","actor":"driver","edges":["b_cut"]},
+      {"id":"told-1","at_s":20,"kind":"report","actor":"resident","from":"walker","edges":["b_cut"]}
+    ],
+    "queries": [
+      {"actor":"walker","mode":"foot","start":"yard","end":"pit"},
+      {"actor":"driver","mode":"cart","start":"yard","end":"pit"},
+      {"actor":"resident","mode":"foot","start":"yard","end":"pit"}
+    ],
+    "after_three_events": [
+      {"possible":{"seconds":150,"legs":["s_west","b_cut","s_east"]},
+       "chosen":{"seconds":150,"legs":["s_west","b_cut","s_east"]},"known_open":["b_cut"]},
+      {"possible":{"seconds":360,"legs":["s_road"]},
+       "chosen":{"seconds":360,"legs":["s_road"]},"known_open":["b_cut"]},
+      {"possible":{"seconds":150,"legs":["s_west","b_cut","s_east"]},
+       "chosen":{"seconds":360,"legs":["s_road"]},"known_open":[]}
+    ]
+  }
+}

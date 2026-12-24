@@ -281,7 +281,7 @@ def upgrade():
     assert local()=={'fen':11,'ves':11} and private()['remaining']==1
     assert private('entry')['checks']==checks and move('entry','Gallery',1)==original
     with sqlite3.connect(save) as db:
-        assert db.execute('PRAGMA user_version').fetchone()==(81,)
+        assert db.execute('PRAGMA user_version').fetchone()==(82,)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
 
 

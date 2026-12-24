@@ -34,6 +34,10 @@ def wave_into_moonbeam(save):
     result = spell_result(save, "wave", "cast", "thunderwave@2 8,4",
                           3, 3, 3, 1, 1, 20, 1, 2, 2, 1, 3, 3, 20, 2, 2)
     details = result["details"]
+    # Only the nested Moonbeam exposures belong to the earlier paid cast.
+    hits = [e for e in details["rule_events"] if e["type"] == "damage"]
+    assert [(e["rule"], e.get("origin_cast_id")) for e in hits] == (
+        [("native-area", None)] * 3 + [("moonbeam", "beam")] * 3)
     assert details["spell_slot_deltas"][1] == -1
     assert [(row["id"], row["damage"]) for row in details["area_cast"]["targets"]] == [
         ("far", 4), ("near", 9), ("watch", 4),

@@ -22,6 +22,95 @@ bool td_load_held_spell(sqlite3 *db, TdPlayState *state, TdError *error)
     return true;
 }
 
+/* The journal owns the immutable cast. Only its active link lives in the
+ * encounter, so replaying an older action cannot resurrect or retarget it.
+ * The event is appended later in the same command transaction. */
+static bool bless_table(sqlite3 *db, bool *present, TdError *error)
+{
+    sqlite3_stmt *q = NULL;
+    if (!td_prepare(db, &q, "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='encounter_bless'", error))
+        return false;
+    int rc = sqlite3_step(q);
+    sqlite3_finalize(q);
+    *present = rc == SQLITE_ROW;
+    return *present || rc == SQLITE_DONE || td_fail(error, "Cannot inspect Bless state.");
+}
+
+bool td_save_bless(sqlite3 *db, const TdPlayState *state, TdError *error)
+{
+    bool present;
+    if (!bless_table(db, &present, error)) return false;
+    if (td_active_concentration(state) != TD_BLESS)
+        return !present || td_execute(db, "DELETE FROM encounter_bless", error);
+    if (!present && !td_execute(db,
+        "CREATE TABLE encounter_bless("
+        " id INTEGER PRIMARY KEY CHECK(id=1) REFERENCES encounter(id) ON DELETE CASCADE,"
+        " origin_cast_id TEXT NOT NULL REFERENCES game_event(id) DEFERRABLE INITIALLY DEFERRED)", error))
+        return false;
+    sqlite3_stmt *q = NULL;
+    if (!td_prepare(db, &q, "INSERT INTO encounter_bless VALUES(1,?1)"
+        " ON CONFLICT(id) DO UPDATE SET origin_cast_id=excluded.origin_cast_id", error)) return false;
+    td_bind_text(q, 1, state->bless.origin.id);
+    bool ok = td_step_done(db, q, error);
+    sqlite3_finalize(q);
+    return ok;
+}
+
+bool td_load_bless(sqlite3 *db, TdPlayState *state, TdError *error)
+{
+    bool present;
+    if (!bless_table(db, &present, error)) return false;
+    if (!present) return true;
+    /* LEFT joins keep broken links and empty lists visible as invalid rows.
+       Seats, distance and allegiance at roll time do not select recipients. */
+    const char *sql =
+        "SELECT b.origin_cast_id, json_extract(e.details,'$.bless.applied_at'),"
+        " json_extract(e.details,'$.bless.expires'), json_extract(e.details,'$.bless.level'),"
+        " json_extract(r.value,'$.kind'), json_extract(r.value,'$.id'),"
+        " e.actor_id=?1 AND e.action='cast' AND json_extract(e.details,'$.bless.caster')=?1"
+        " AND json_extract(e.details,'$.bless.status')='applied'"
+        " AND json_extract(e.details,'$.bless.origin_cast_id')=e.id"
+        " AND json_type(e.details,'$.bless.recipients')='array'"
+        " AND json_type(r.value,'$.id')='text'"
+        " AND EXISTS(SELECT 1 FROM encounter_fighter f WHERE f.encounter_id=b.id AND"
+        " ((json_extract(r.value,'$.kind')='player' AND f.seat=0 AND json_extract(r.value,'$.id')=?1)"
+        " OR (json_extract(r.value,'$.kind')='npc' AND f.npc_id=json_extract(r.value,'$.id'))))"
+        " FROM encounter_bless b LEFT JOIN game_event e ON e.id=b.origin_cast_id"
+        " LEFT JOIN json_each(e.details,'$.bless.recipients') r ON true ORDER BY r.key";
+    sqlite3_stmt *q = NULL;
+    if (!td_prepare(db, &q, sql, error)) return false;
+    td_bind_text(q, 1, state->actor.id);
+    TdModifierSource source = {.group = TD_MODIFIER_BLESS, .caster.kind = TD_PLAYER_ACTOR};
+    strcpy(source.caster.id, state->actor.id);
+    int rc;
+    while ((rc = sqlite3_step(q)) == SQLITE_ROW) {
+        sqlite3_int64 start = sqlite3_column_int64(q, 1), level = sqlite3_column_int64(q, 3);
+        const char *id = td_column_text(q, 5);
+        if (!sqlite3_column_int(q, 6) || !td_cast_origin_load(q, 0, &source.origin)
+            || sqlite3_column_type(q, 1) != SQLITE_INTEGER || start < 0 || start > state->seconds
+            || start > INT32_MAX - TD_BLESS_DURATION || sqlite3_column_type(q, 2) != SQLITE_INTEGER
+            || sqlite3_column_int64(q, 2) != start + TD_BLESS_DURATION || sqlite3_column_type(q, 3) != SQLITE_INTEGER
+            || level < 1 || level > 9 || source.recipient_count >= (size_t)level + 2
+            || source.recipient_count >= TD_FIGHTERS_MAX || !td_valid_id(id)
+            || (size_t)sqlite3_column_bytes(q, 5) != strlen(id)) break;
+        source.applied_at = (int)start;
+        source.expires = source.applied_at + TD_BLESS_DURATION;
+        TdActorRef *actor = &source.recipients[source.recipient_count++];
+        actor->kind = !strcmp(td_column_text(q, 4), "player") ? TD_PLAYER_ACTOR : TD_NPC_ACTOR;
+        strcpy(actor->id, id);
+    }
+    sqlite3_finalize(q);
+    if (rc != SQLITE_DONE) return td_fail(error, "Invalid saved Bless source.");
+    if (!source.recipient_count) return true;
+    if (!td_validate_modifier_sources(&source, 1, state->seconds, error)) return false;
+    if (source.expires <= state->seconds) return true;
+    if (td_active_concentration(state)) return td_fail(error, "Conflicting concentration effects.");
+    state->bless = source;
+    state->concentration = TD_BLESS;
+    state->concentration_until = source.expires;
+    return true;
+}
+
 /* Legacy saves need no migration. Only a live declaration or interrupted
  * NPC activation needs an extra row. Deleting the fight expires both. */
 static bool ready_state(sqlite3 *db, TdEncounter *e, bool save, TdError *error)

@@ -84,7 +84,7 @@ const char *td_concentration_name(TdConcentration effect)
         [TD_BLADE_BARRIER] = "Blade Barrier",
         [TD_POLYMORPH] = "Polymorph",
         [TD_HOLD_MONSTER] = "Hold Monster", [TD_HEX] = "Hex", [TD_INVISIBILITY] = "Invisibility",
-        [TD_HELD_SPELL] = "Readied spell",
+        [TD_HELD_SPELL] = "Readied spell", [TD_BLESS] = "Bless",
     };
     return names[effect];
 }
@@ -95,6 +95,7 @@ void td_end_concentration(TdPlayState *state)
     state->concentration = TD_CONCENTRATION_NONE;
     state->concentration_until = 0;
     state->zone = (TdZone){0};
+    state->bless = (TdModifierSource){0};
     state->projected_effect = (TdActorEffect){0};
 }
 

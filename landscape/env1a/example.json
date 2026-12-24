@@ -1,0 +1,97 @@
+{
+  "version": 1, "synthetic": true, "demo": 100,
+  "maps": [null, null, null],
+  "cases": [
+    {
+      "seed": 100, "offset_m": 10, "changed_links": ["s_east"],
+      "aligned": {
+        "site": "example-100-aligned", "rejection": null,
+        "nodes": {"yard":[0,30,0],"west":[20,30,0],"east":[60,30,0],"pit":[80,30,0]},
+        "tracks": {
+          "s_road": [[0,30,0],[0,0,0],[80,0,0],[80,30,0]],
+          "s_west": [[0,30,0],[20,30,0]],
+          "s_east": [[60,30,0],[80,30,0]]
+        },
+        "geometry": {
+          "contacts": [[40,30,0]],
+          "through": [[20,30,0],[30,30,0],[40,30,0],[50,30,0],[60,30,0]],
+          "turns": [], "blind": [], "blind_turns": []
+        },
+        "journeys": {
+          "staging": [30,30,0],
+          "outbound": {
+            "cut_s": 90, "effect": "faster", "saving_s": 40,
+            "walker": [["road",130],["cut",90],["cut",90]],
+            "driver": [["road",170],["road",170],["road",170]],
+            "resident": [["road",130],["road",130],["cut",90]]
+          },
+          "return": {
+            "cut_s": 94, "effect": "faster", "saving_s": 42,
+            "walker": [["road",136],["cut",94],["cut",94]],
+            "driver": [["road",176],["road",176],["road",176]],
+            "resident": [["road",136],["road",136],["cut",94]]
+          }
+        }
+      },
+      "shifted": {
+        "site": "example-100-shifted", "rejection": null,
+        "nodes": {"yard":[0,30,0],"west":[20,30,0],"east":[60,40,0],"pit":[80,30,0]},
+        "tracks": {
+          "s_road": [[0,30,0],[0,0,0],[80,0,0],[80,30,0]],
+          "s_west": [[0,30,0],[20,30,0]],
+          "s_east": [[60,40,0],[80,40,0],[80,30,0]]
+        },
+        "geometry": {
+          "contacts": [[40,30,0]],
+          "through": [[20,30,0],[30,30,0],[40,30,0],[40,40,0],[50,40,0],[60,40,0]],
+          "turns": [[40,30,0],[40,40,0]],
+          "blind": [[[40,30,0],[40,20,0]]], "blind_turns": [[40,30,0]]
+        },
+        "journeys": {
+          "staging": [30,30,0],
+          "outbound": {
+            "cut_s": 110, "effect": "faster", "saving_s": 20,
+            "walker": [["road",130],["cut",110],["cut",110]],
+            "driver": [["road",170],["road",170],["road",170]],
+            "resident": [["road",130],["road",130],["cut",110]]
+          },
+          "return": {
+            "cut_s": 114, "effect": "faster", "saving_s": 22,
+            "walker": [["road",136],["cut",114],["cut",114]],
+            "driver": [["road",176],["road",176],["road",176]],
+            "resident": [["road",136],["road",136],["cut",114]]
+          }
+        }
+      }
+    },
+    {
+      "seed": 101, "offset_m": -10, "changed_links": null,
+      "aligned": {
+        "site": "example-101-aligned", "rejection": null,
+        "nodes": {"yard":[0,30,0],"west":[20,30,0],"east":[60,30,0],"pit":[80,30,0]},
+        "tracks": {"s_west":[[0,30,0],[20,30,0]],"s_east":[[60,30,0],[80,30,0]]},
+        "geometry": {
+          "contacts": [], "through": [], "turns": [],
+          "blind": [[[20,30,0],[30,30,0]],[[60,30,0],[50,30,0]]], "blind_turns": []
+        },
+        "journeys": {
+          "staging": null,
+          "outbound": {
+            "cut_s": null, "effect": "unreachable", "saving_s": null,
+            "walker": [null,null,null], "driver": [null,null,null], "resident": [null,null,null]
+          },
+          "return": {
+            "cut_s": null, "effect": "unreachable", "saving_s": null,
+            "walker": [null,null,null], "driver": [null,null,null], "resident": [null,null,null]
+          }
+        }
+      },
+      "shifted": {"site":"example-101-shifted","rejection":"mouth elevations differ by more than 300 cm"}
+    },
+    {
+      "seed": 102, "offset_m": null, "changed_links": null,
+      "aligned": {"site":"example-102-aligned","rejection":"no qualifying dry ridge"},
+      "shifted": null
+    }
+  ]
+}

@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as folder:
         db.executescript('DROP TABLE familiar_bond; PRAGMA user_version=66;')
     assert 'familiar' not in look(s)
     play(s,'old','ritual','find-familiar',fail=True)
-    assert query(s,'PRAGMA user_version') == [(81,)]
+    assert query(s,'PRAGMA user_version') == [(82,)]
     s = start('bond')
     before = look(s)
     assert before['familiar']=='unbound'

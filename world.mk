@@ -318,3 +318,81 @@ supper supper-links test-supper test-supper-links: landscape/snapshots.sqlite
 
 landscape/snapshots.sqlite: | landscape
 	python3 landscape/atlas.py
+
+# ENV1 · local terrain, excavation and route comparison. No campaign data.
+ENV1_DIR = landscape/env1
+ENV1_LIBS = $(BUILD)/landscape.so $(BUILD)/population.so $(BUILD)/env1_surface.so $(BUILD)/env1_workings.so
+$(BUILD)/env1_surface.so: $(ENV1_DIR)/surface.c landscape/walk_heap.h | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) -ffp-contract=off -fPIC -shared $< -lm -o $@
+
+$(BUILD)/env1_workings.so: $(ENV1_DIR)/workings.c | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) -ffp-contract=off -fPIC -shared $< -lm -o $@
+
+.PHONY: env1 test-env1
+env1: $(ENV1_LIBS)
+	python3 -B $(ENV1_DIR)/experiment.py $(abspath $(BUILD))
+
+test-env1: $(ENV1_LIBS)
+	python3 -B $(ENV1_DIR)/test_inputs.py --sample
+	python3 -B $(ENV1_DIR)/test_surface.py
+	python3 -B $(ENV1_DIR)/test_workings.py
+	python3 -B $(ENV1_DIR)/test_travel.py
+	python3 -B $(ENV1_DIR)/test_experiment.py
+
+# ENV1a · compare fixed placements with the original ENV1 libraries.
+ENV1A_DIR = landscape/env1a
+.PHONY: env1a test-env1a
+env1a: $(ENV1_LIBS)
+	python3 -B $(ENV1A_DIR)/experiment.py $(abspath $(BUILD))
+
+test-env1a: $(ENV1_LIBS)
+	python3 -B $(ENV1A_DIR)/test_pairs.py
+	python3 -B $(ENV1A_DIR)/test_geometry.py
+	python3 -B $(ENV1A_DIR)/test_journeys.py
+	python3 -B $(ENV1A_DIR)/test_atlas.py
+	python3 -B $(ENV1A_DIR)/test_experiment.py
+
+# ENV1b · isolate the zero-cost digger. All other libraries are identical.
+ENV1B = $(BUILD)/env1b
+$(ENV1B)/env1_workings.so: $(ENV1_DIR)/workings.c | $(BUILD)
+	mkdir -p $(ENV1B)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) -DENV1_TURN_COST=0 -ffp-contract=off -fPIC -shared $< -lm -o $@
+
+.PHONY: env1b test-env1b
+env1b: $(ENV1_LIBS) $(ENV1B)/env1_workings.so
+	cp $(filter-out $(BUILD)/env1_workings.so,$(ENV1_LIBS)) $(ENV1B)/
+	python3 -B landscape/env1b/compare.py $(abspath $(BUILD))
+
+test-env1b: env1b
+	python3 -B landscape/env1b/test_compare.py $(abspath $(BUILD))
+
+# ENV1c · each turn cost gets a separate native library path.
+ENV1C = $(BUILD)/env1c
+ENV1C_COSTS = 0 250 500 750 1000 1250 1500 1750 2000
+$(ENV1C)/%/env1_workings.so: $(ENV1_DIR)/workings.c $(filter-out $(BUILD)/env1_workings.so,$(ENV1_LIBS))
+	mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) -DENV1_TURN_COST=$* -ffp-contract=off -fPIC -shared $< -lm -o $@
+	cp $(filter %.so,$^) $(@D)/
+
+.PHONY: env1c test-env1c
+env1c: $(foreach c,$(ENV1C_COSTS),$(ENV1C)/$(c)/env1_workings.so)
+	python3 -B landscape/env1c/sweep.py $(abspath $(BUILD)) $(ENV1C_COSTS)
+
+test-env1c: env1c env1b
+	python3 -B landscape/env1c/test_sweep.py $(abspath $(BUILD))
+
+# ENV2 · dated kiln orders on the original ENV1 workings.
+.PHONY: env2 test-env2
+env2: $(ENV1_LIBS)
+	python3 -B landscape/env2/kiln.py $(abspath $(BUILD))
+
+test-env2: env2
+	python3 -B landscape/env2/test_kiln.py $(abspath $(BUILD))
+
+# ENV3 · apply the ENV2 order to the aligned ENV1 sample.
+.PHONY: env3 test-env3
+env3: $(ENV1_LIBS)
+	python3 -B landscape/env3/survey.py $(abspath $(BUILD))
+
+test-env3: env3
+	python3 -B landscape/env3/test_survey.py $(abspath $(BUILD))

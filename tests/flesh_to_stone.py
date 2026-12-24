@@ -74,7 +74,7 @@ def player_casts(save):
     assert "Petrified." in run("npc", save, "mage") and "HP 87/99" in run("npc", save, "mage")
     assert "journey needs" in run("npc-schedule", save, "mage", "Willowbank Granary", "0", fail=True)
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
 
 
 def player_breaks_free(save):

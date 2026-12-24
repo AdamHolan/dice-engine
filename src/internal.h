@@ -4,7 +4,7 @@
 #include "treedale.h"
 #include <sqlite3.h>
 
-enum { TD_SAVE_VERSION = 81 };
+enum { TD_SAVE_VERSION = 82 };
 typedef enum { TD_FORM_NONE, TD_FORM_WOLF, TD_FORM_GIANT_RAT, TD_BODY_JELLY, TD_BODY_BEETLE } TdFormKind;
 
 struct TdCampaign {

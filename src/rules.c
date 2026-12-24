@@ -115,6 +115,13 @@ static const char *actor_id(const TdRuleFrame *frame, int seat)
     return seat ? frame->encounter->fighters[seat].npc.id : frame->state->actor.id;
 }
 
+void td_cast_origin_json(const TdCastOrigin *origin, char field[TD_ORIGIN_JSON_SIZE])
+{
+    /* Both command submission and save loading restrict IDs to safe ASCII. */
+    if (!origin->id[0]) field[0] = '\0';
+    else snprintf(field, TD_ORIGIN_JSON_SIZE, ",\"origin_cast_id\":\"%s\"", origin->id);
+}
+
 static bool record(const TdRuleProgram *rule, TdRuleFrame *frame, int recipient,
                    const char *event, const char *outcome, TdError *error)
 {
@@ -131,11 +138,15 @@ static bool record(const TdRuleProgram *rule, TdRuleFrame *frame, int recipient,
                  ",\"target_ref\":{\"kind\":\"prop\",\"scene\":\"%s\",\"id\":\"%s\"}",
                  frame->state->location_id, frame->prop->id);
     }
+    char origin[TD_ORIGIN_JSON_SIZE];
+    td_cast_origin_json(&frame->area.origin, origin);
     int written = snprintf(events + used, left,
-        "%s{\"type\":\"%s\",\"rule\":\"%s\",\"source\":{\"kind\":\"%s\",\"id\":\"%s\"}%s%s%s}",
+        "%s{\"type\":\"%s\",\"rule\":\"%s\",\"source\":{\"kind\":\"%s\",\"id\":\"%s\"}%s%s%s%s}",
         used ? "," : "", event, rule->id, frame->source ? "npc" : "player",
-        actor_id(frame, frame->source), target, target_ref, outcome);
-    if (written < 0 || (size_t)written >= left)
+        actor_id(frame, frame->source), origin, target, target_ref, outcome);
+    frame->dice->rule_origin_bytes += strlen(origin);
+    if (written < 0 || (size_t)written >= left
+        || used + (size_t)written >= TD_EVENT_BYTES + frame->dice->rule_origin_bytes)
         return td_fail(error, "The rule receipt reached its event limit.");
     size_t event_index = frame->dice->rule_event_count;
     if (frame->dice->receipt_owner.active
@@ -298,8 +309,9 @@ static bool save_dexterity(TdRuleFrame *frame, TdError *error)
     if (!frame->save_rolled) return true;
     TdEdge edge = td_combat_heavy_load(frame->state, frame->encounter, seat) ? TD_DISADVANTAGE
         : td_condition_save_edge(frame->encounter, seat, TD_DEX);
-    return td_resolve_save(frame->dice, td_fighter_save_modifier(frame->state, frame->encounter, seat, TD_DEX),
-                           frame->area.dc, edge, &frame->save_total, &frame->saved, error);
+    return td_combat_save(frame->state, frame->encounter, seat, frame->dice,
+        td_fighter_save_modifier(frame->state, frame->encounter, seat, TD_DEX),
+        frame->area.dc, edge, &frame->save_total, &frame->saved, error);
 }
 
 static bool run_step(const TdRuleProgram *rule, TdRuleFrame *frame, const TdRuleStep *step, TdError *error)

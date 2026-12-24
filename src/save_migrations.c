@@ -32,6 +32,20 @@ static bool add_small_integer_column(sqlite3 *db, const char *table, const char 
     return read_integer(db, query, &exists, error) && (exists || td_execute(db, alter, error));
 }
 
+/* The creating journal row is inserted after the area, in the same transaction.
+   No reliable cast reference can be recovered for existing active areas. */
+static bool add_cast_origin(sqlite3 *db, const char *table, TdError *error)
+{
+    char query[128], alter[320];
+    snprintf(query, sizeof query, "SELECT count(*) FROM pragma_table_info('%s') WHERE name='origin_cast_id'", table);
+    snprintf(alter, sizeof alter,
+             "ALTER TABLE %s ADD COLUMN origin_cast_id TEXT"
+             " CHECK(length(origin_cast_id) BETWEEN 1 AND %d AND origin_cast_id NOT GLOB '*[^a-zA-Z0-9_-]*')"
+             " REFERENCES game_event(id) DEFERRABLE INITIALLY DEFERRED", table, TD_MAX_ACTOR_ID);
+    int exists;
+    return read_integer(db, query, &exists, error) && (exists || td_execute(db, alter, error));
+}
+
 static bool character_schema(sqlite3 *db, TdError *error)
 {
     int has_stealth;
@@ -179,6 +193,10 @@ static bool upgrade_existing_save(sqlite3 *db, int version, TdError *error)
         && (version >= 7 || td_simulation_migrate(db, error))
         && (version >= 8 || td_jobs_migrate(db, error))
         && (version >= 9 || upgrade_to_v9(db, error))
+        /* Festival and market upgrades load the zone while advancing the clock. */
+        && (version < 9 || version >= 55 || td_zone_profile_migrate(db, error))
+        && (version < 9 || version >= 59 || td_zone_roll_guard_migrate(db, error))
+        && (version >= 82 || add_cast_origin(db, "moonbeam", error))
         && (version >= 17 || td_actor_effects_migrate(db, error))
         && (version >= 10 || td_festival_migrate(db, error))
         && (version >= 11 || td_market_migrate(db, error))
@@ -193,9 +211,8 @@ static bool upgrade_existing_save(sqlite3 *db, int version, TdError *error)
         && (version >= 33 || td_execute(db, "UPDATE encounter_fighter SET bonus=1 WHERE npc_id IS NOT NULL", error))
         && (version >= 34 || td_zone_entries_migrate(db, error))
         && (version >= 35 || td_gust_migrate(db, error))
-        && td_areas_migrate(db, version, error)
-        && (version < 9 || version >= 55 || td_zone_profile_migrate(db, error))
-        && (version < 9 || version >= 59 || td_zone_roll_guard_migrate(db, error))
+        && (version >= 81 || td_areas_migrate(db, version, error))
+        && (version >= 82 || add_cast_origin(db, "encounter_cloud", error))
         && td_scene_fire_migrate(db, error)
         && td_companions_migrate(db, error) && td_forms_migrate(db, error);
 }
@@ -214,13 +231,14 @@ static bool initialize_game_schema(sqlite3 *db, TdError *error)
         && add_small_integer_column(db, "npc_combatant", "slashing_defense", 3, error)
         && td_conditions_migrate(db, 0, error) && td_contagion_migrate(db, error) && td_regeneration_migrate(db, error)
         && td_simulation_migrate(db, error) && td_jobs_migrate(db, error) && upgrade_to_v9(db, error)
-        && td_actor_effects_migrate(db, error)
+        && add_cast_origin(db, "moonbeam", error) && td_actor_effects_migrate(db, error)
         && td_festival_migrate(db, error) && td_market_migrate(db, error) && td_economy_migrate(db, error)
         && td_inventory_migrate(db, error) && td_load_migrate(db, error)
         && td_ammo_migrate(db, error) && td_gear_migrate(db, error) && td_targeted_effects_migrate(db, error)
         && td_scene_migrate(db, error) && td_condition_concentration_migrate(db, error)
         && td_zone_entries_migrate(db, error) && td_gust_migrate(db, error)
-        && td_areas_migrate(db, 0, error) && td_scene_fire_migrate(db, error)
+        && td_areas_migrate(db, 0, error) && add_cast_origin(db, "encounter_cloud", error)
+        && td_scene_fire_migrate(db, error)
         && td_companions_migrate(db, error) && td_forms_migrate(db, error);
 }
 

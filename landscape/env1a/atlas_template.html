@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>The Kiln Cut · Entrance comparison</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#183736;--muted:#516967;--line:#cfd7cd;--green:#006b59;--clay:#a34021;--paper:#fffef9;
+  font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:#f2f2ea;font-variant-numeric:tabular-nums}
+body,h1,h2,p{margin:0}
+header{color:#fffef5;background:#153b39;border-top:4px solid #d89b51}
+.wrap{width:min(1320px,96%);margin:auto}
+.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.push{margin-left:auto}
+header .wrap{padding:18px 0;gap:20px}
+h1,h2{font:normal 2.2rem Georgia,serif;letter-spacing:-.035em}
+h2{font-size:1.7rem}
+.kicker,th,small,label{font:bold .72rem/1.4 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em}
+header .kicker{color:#f5c780}
+header p{color:#d4e6df;font-size:.92rem}
+#origin{border:1px solid #7a9a91;color:#fff1c8;border-radius:4px;padding:6px 10px}
+button,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--paper);border-radius:6px;cursor:pointer;padding:7px 12px}
+button:hover,select:hover{border-color:var(--green);background:#e5eee7}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+:focus-visible{outline:3px solid #df8827;outline-offset:2px}
+nav{padding:18px 0 12px}
+nav .flex{gap:5px}
+label{margin-right:4px}
+#seed{font-weight:650}
+#changes{font-size:.9rem}
+.legend{gap:10px 20px;color:var(--muted);font-size:.85rem;margin:2px 0 12px}
+.legend span{display:flex;align-items:center;gap:6px}
+i{display:inline-block;width:25px;border-top:3px solid #46565b}
+.approach{border-top:3px dashed #425d94}
+.through{border-top:5px solid var(--green)}
+.blind{border-top:4px dashed var(--clay)}
+.highlight{border-top:7px solid #f9c549}
+.stage{width:10px;height:10px;background:#71386c;border:1px solid white;transform:rotate(45deg)}
+.contact{width:11px;height:11px;border:2px solid var(--green);border-radius:50%;background:white}
+#arms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.title{padding:13px 18px;gap:8px}
+.title span{color:var(--muted);font-size:.88rem}
+.status{font-size:.8rem;color:var(--green);font-weight:650}
+.fail{color:var(--clay)}
+.map{position:relative;background:#f5f2e7;border-block:1px solid var(--line)}
+.map svg{display:block;width:100%;height:auto;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.map text{font:600 13px system-ui,sans-serif;fill:#173638;paint-order:stroke;stroke:#fffef6;stroke-width:4;stroke-linejoin:round}
+.map .scale{font-size:12px}
+.stats,.summary,.details{padding:10px 16px;font-size:.88rem}
+.stats{color:var(--muted);border-bottom:1px solid var(--line)}
+.stats p+p{margin-top:3px}
+.summary{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#e9f1e9}
+.summary b{color:#075d4b}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.9rem}
+th,td{padding:4px;text-align:center}
+th{color:var(--muted);padding:10px 1px 4px;letter-spacing:.04em}
+th:first-child,td:first-child{padding-left:15px;text-align:left}
+td:first-child{font-weight:600}
+td button{width:100%;padding:6px 2px;font-size:inherit;border-color:transparent;background:#f4f4ee}
+td button[aria-pressed=true]{box-shadow:inset 0 -3px #f9c549}
+tbody tr:last-child td{padding-bottom:12px}
+.reject{padding:12% 8%;background:repeating-linear-gradient(135deg,#f9f7ef,#f9f7ef 9px,#f5f2ea 9px,#f5f2ea 10px);border-top:1px solid var(--line)}
+.reject p{margin-top:9px;font-size:1.05rem}
+details{font-size:.85rem;border-top:1px solid var(--line);color:var(--muted)}
+summary{padding:9px 16px;cursor:pointer}
+.details{padding-top:0;overflow-wrap:anywhere}
+footer{padding:15px 0 24px;font-size:.86rem;color:var(--muted)}
+footer p+p{margin-top:5px}
+@media(min-width:781px){
+  #arms{row-gap:0}
+  article{display:grid;grid-template-rows:subgrid;grid-row:span 6}
+  .reject{grid-row:2 / span 5}
+}
+@media(max-width:930px){:root{font-size:14px}#arms{gap:9px}td{padding:2px}td:first-child,th:first-child{padding-left:7px}.title{padding:10px}}
+@media(max-width:780px){#arms{grid-template-columns:1fr}.wrap{width:94%}nav .push,header .push{margin-left:0}header .wrap{gap:10px}header svg{display:none}nav{gap:10px}#changes{width:100%}.legend{gap:6px 13px}}
+@media(max-width:440px){td button{font-size:.81rem}th{font-size:.65rem}.title span{font-size:.78rem}.stats,.summary{padding:9px}.map text{font-size:16px}}
+</style>
+</head>
+<body>
+<header><div class="wrap flex">
+<svg viewBox="0 0 56 56" width="51" height="51" aria-hidden="true" fill="none" stroke="#e8c489" stroke-width="1.6">
+<path d="M2 41 17 17 29 31 39 13 54 41M6 45l12-20 11 13 10-17 11 24M1 50h54"/>
+<path stroke="#fff" stroke-width="3" d="M1 36h19v7h18v-7h17"/></svg>
+<div><div class="kicker">Field atlas &nbsp; / &nbsp; ENV1a</div><h1>The Kiln Cut</h1></div>
+<p>One hill, two entrance placements.<br>Do the crews meet? Does the route save time?</p>
+<small class="push" id="origin"></small>
+</div></header>
+<main class="wrap">
+<nav class="flex" aria-label="Compare placements">
+<div class="flex"><label for="seed">Seed</label><button id="prev" aria-label="Previous seed">←</button>
+<select id="seed"></select><button id="next" aria-label="Next seed">→</button></div>
+<div class="flex" aria-label="Direction" role="group">
+<button id="outbound">Yard → Pit</button><button id="return">Pit → Yard</button></div>
+<p class="push" id="changes"></p>
+</nav>
+<div class="flex legend">
+<span><i></i>Road</span><span><i class="approach"></i>Approach</span>
+<span><i class="through"></i>Through passage</span><span><i class="blind"></i>Blind workings</span>
+<span><i class="contact"></i>Contact</span><span><i class="stage"></i>Staging site</span>
+<span><i class="highlight"></i>Selected trip</span>
+<button class="push" id="zoom" aria-pressed="false">Focus on mouths</button>
+</div>
+<section id="arms" aria-live="polite"><article id="aligned"></article><article id="shifted"></article></section>
+<footer>
+<p><b>Select a trip in either table</b> to trace it on both maps. The working cut time includes both approaches. Savings compare blocked and cleared travel within each placement.</p>
+<p>Walker and driver inspect the workings. The resident learns by report. The diamond marks the staging location even after removal. North is up. Positions are metres east and south, with floor elevation in centimetres.</p>
+</footer>
+</main>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+'use strict'
+const data = JSON.parse(document.getElementById('data').textContent)
+const $ = id => document.getElementById(id)
+const placements = ['aligned','shifted']
+const people = {walker:'Walker', driver:'Loaded cart', resident:'Resident'}
+const phases = ['Blocked','Cleared','Reported']
+const links = {s_road:'road', s_west:'west approach', s_east:'east approach'}
+const effects = {faster:'Faster', opened:'New crossing', unchanged:'Unchanged', unreachable:'Unreachable'}
+const W = 600, H = 270
+let direction = 'outbound', person = 'walker', phase = 1, focusMouths = false
+
+function element(parent, tag, text, cls) {
+  const item = document.createElement(tag)
+  if (cls) item.className = cls
+  if (text !== undefined) item.textContent = text
+  parent.append(item)
+  return item
+}
+function shape(svg, tag, attrs, title) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag)
+  for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value)
+  if (title) {
+    const tip = document.createElementNS(node.namespaceURI,'title')
+    tip.textContent = title
+    node.append(tip)
+  }
+  svg.append(node)
+  return node
+}
+function valid(arm) { return arm && arm.rejection === null }
+function extent(arms) {
+  const points = []
+  for (const arm of arms.filter(valid)) {
+    const g = arm.geometry
+    points.push(...g.through, ...g.blind.flat(), ...g.contacts, arm.nodes.west, arm.nodes.east)
+    if (!focusMouths) points.push(...Object.values(arm.nodes), ...Object.values(arm.tracks).flat())
+  }
+  if (!points.length) return null
+  const xs = points.map(p=>p[0]), ys = points.map(p=>p[1])
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
+  const scale = Math.min((W-110)/Math.max(1,x1-x0), (H-88)/Math.max(1,y1-y0))
+  return {scale, x: W/2-scale*(x0+x1)/2, y: H/2-scale*(y0+y1)/2}
+}
+
+// The same backdrop and transform are used for both arms. Sample the original
+// row-major relief on its own grid. No reconstruction from the shifted profile.
+function relief(grid) {
+  const raw = atob(grid.pixels)
+  const canvas = document.createElement('canvas')
+  canvas.width = grid.cols
+  canvas.height = grid.rows
+  const ctx = canvas.getContext('2d'), img = ctx.createImageData(grid.cols,grid.rows)
+  const heights = new Float64Array(grid.cols*grid.rows)
+  for (let i=0;i<heights.length;i++)
+    heights[i] = grid.min_cm + raw.charCodeAt(i*3) + 256*raw.charCodeAt(i*3+1)
+  const low = Math.min(...heights), range = Math.max(1,Math.max(...heights)-low)
+  heights.forEach((height,i)=>{
+    const t = (height-low)/range
+    const shade = Math.max(-24,Math.min(24,((heights[i-grid.cols] ?? height)-height)/20))
+    const rgb = raw.charCodeAt(3*i+2) ? [150,202,216] :
+      [196+52*t+shade,218+15*t+shade,192+15*t+shade]
+    img.data.set([...rgb,255],4*i)
+  })
+  ctx.putImageData(img,0,0)
+  return canvas
+}
+function mapView(parent, arm, view, background, grid, answer) {
+  const box = element(parent,'div',undefined,'map')
+  const {x,y,scale} = view
+  if (background) {
+    const canvas = element(box,'canvas')
+    canvas.width = W
+    canvas.height = H
+    const step = grid.step_m*scale
+    canvas.getContext('2d').drawImage(background,x-step/2,y-step/2,grid.cols*step,grid.rows*step)
+  }
+  const svg = shape(box,'svg',{viewBox:'0 0 '+W+' '+H,role:'img',
+    'aria-label':'North-up plan, '+people[person]+', '+phases[phase]+', '+cost(answer)})
+  function label(px,py,text,anchor='middle',cls='') {
+    shape(svg,'text',{x:px,y:py,'text-anchor':anchor,class:cls}).textContent = text
+  }
+  const unit = [1,2,5,10,20,50,100,200,500].filter(u=>u*scale<=85).pop() || 1
+  const gap = unit*scale
+  for (let i=x%gap;i<W;i+=gap)
+    shape(svg,'line',{x1:i,x2:i,y1:0,y2:H,stroke:'#153b3918'})
+  for (let i=y%gap;i<H;i+=gap)
+    shape(svg,'line',{y1:i,y2:i,x1:0,x2:W,stroke:'#153b3918'})
+  const group = shape(svg,'g',{transform:'translate('+x+' '+y+') scale('+scale+')'})
+  function line(path,kind,color,width,dash) {
+    if (!path?.length) return
+    const attrs = {points:path.map(p=>p[0]+','+p[1]).join(' '), 'data-kind':kind,
+      fill:'none',stroke:color,'stroke-width':width,'stroke-linejoin':'round',
+      'stroke-linecap':'round','vector-effect':'non-scaling-stroke'}
+    if (dash) attrs['stroke-dasharray'] = dash
+    shape(group,'polyline',attrs,kind+' · '+path.map(p=>p.join(', ')).join(' → '))
+  }
+  const {s_road:road,s_west:west,s_east:east} = arm.tracks
+  const g = arm.geometry
+  if (answer) {
+    const legs = answer[0]==='road' ? [road] : [west,g.through,east]
+    for (const path of legs) line(path,'selected','#f9c549',12)
+  }
+  line(road,'road','#46565b',3.5)
+  for (const path of [west,east]) line(path,'approach','#425d94',4,'7 5')
+  g.blind.forEach(path=>line(path,'blind','#a34021',5,'5 5'))
+  line(g.through,'through','#006b59',6)
+  const project = point=>[x+scale*point[0],y+scale*point[1]]
+  for (const point of g.contacts) {
+    const [cx,cy] = project(point)
+    shape(svg,'circle',{cx,cy,r:point.join()===arm.journeys.staging?.join()?10:5,fill:'white',stroke:'#006b59','stroke-width':2.5},'Contact '+point)
+  }
+  const stage = arm.journeys.staging
+  if (stage) {
+    const [cx,cy] = project(stage)
+    shape(svg,'rect',{x:cx-6,y:cy-6,width:12,height:12,transform:'rotate(45 '+cx+' '+cy+')',
+      fill:'#71386c',stroke:'white','stroke-width':1.5},'Staging '+stage)
+  }
+  for (const name of ['yard','west','east','pit']) {
+    const p = arm.nodes[name], [cx,cy] = project(p)
+    const mouth = name==='west'||name==='east'
+    if (focusMouths && !mouth) continue
+    shape(svg,'circle',{cx,cy,r:5.5,fill:mouth?'#006b59':'#183736',stroke:'white','stroke-width':2},
+          name+' '+p)
+    const title = name[0].toUpperCase()+name.slice(1)
+    if (mouth) label(cx,cy-13,title)
+    else if (name==='yard') label(cx-10,cy+4,title,'end')
+    else label(cx+10,cy+4,title,'start')
+  }
+  shape(svg,'path',{d:'M16 249v5h'+gap+'v-5',fill:'none',stroke:'#183736','stroke-width':2})
+  label(16+gap/2,245,unit+' m','middle','scale')
+  label(W-20,24,'↑ N')
+}
+function cost(answer) {
+  if (!answer) return 'No route'
+  return (answer[0]==='road'?'Road':'Cut')+' · '+answer[1]+' s'
+}
+function trips(parent, journey) {
+  const table = element(parent,'table')
+  table.setAttribute('aria-label',direction==='outbound'?'Yard to pit':'Pit to yard')
+  const header = table.createTHead().insertRow()
+  for (const label of ['Traveler',...phases]) element(header,'th',label)
+  const body = table.createTBody()
+  for (const [id,name] of Object.entries(people)) {
+    const row = body.insertRow()
+    row.insertCell().textContent = name
+    journey[id].forEach((answer,i)=>{
+      const button = element(row.insertCell(),'button',cost(answer))
+      button.setAttribute('aria-label',name+', '+phases[i]+', '+cost(answer))
+      button.setAttribute('aria-pressed',id===person && i===phase)
+      button.onclick = ()=>{
+        person = id
+        phase = i
+        const article = parent.id
+        draw()
+        $(article).querySelector('button[aria-pressed=true]').focus({preventScroll:true})
+      }
+    })
+  }
+}
+function placement(key, record, view, background, grid) {
+  const parent = $(key), arm = record[key]
+  parent.replaceChildren()
+  const head = element(parent,'div',undefined,'title flex')
+  element(head,'h2',key==='aligned'?'Aligned':'Staggered')
+  const delta = record.offset_m
+  if (key==='aligned') element(head,'span','Original row')
+  else if (delta!==null) element(head,'span','East mouth · '+Math.abs(delta)+' m '+(delta>0?'south':'north'))
+  if (!valid(arm)) {
+    const box = element(parent,'div',undefined,'reject')
+    element(box,'small',arm?'Placement rejected':'No placement attempted','fail')
+    element(box,'p',arm?arm.rejection:'The original site did not qualify for a shift.')
+    return
+  }
+  const g = arm.geometry, j = arm.journeys[direction]
+  element(head,'b',g.contacts.length?'Connected':'No contact','push status'+(g.contacts.length?'':' fail'))
+  mapView(parent,arm,view,background,grid,j[person][phase])
+  const stats = element(parent,'div',undefined,'stats')
+  element(stats,'p','Contacts '+g.contacts.length+'   ·   Through turns '+g.turns.length+
+    '   ·   Blind paths '+g.blind.length+'   ·   Blind turns '+g.blind_turns.length)
+  const missing = Object.keys(links).filter(id=>!arm.tracks[id]).map(id=>links[id])
+  if (missing.length) element(stats,'p','Missing links · '+missing.join(', '),'fail')
+  if (!arm.journeys.staging) element(stats,'p','No staging obstruction')
+  const summary = element(parent,'div',undefined,'summary')
+  element(summary,'span','Working cut · '+(j.cut_s===null?'No route':j.cut_s+' s'))
+  element(summary,'b',effects[j.effect]+(j.saving_s===null?'':' · '+j.saving_s+' s saved'))
+  trips(parent,j)
+  const details = element(parent,'details')
+  element(details,'summary','Survey points · East mouth ('+arm.nodes.east.join(', ')+')')
+  const list = element(details,'div',undefined,'details')
+  for (const [name,point] of Object.entries(arm.nodes)) element(list,'p',name+' · '+point.join(', '))
+  const positions = {Contacts:g.contacts,'Through turns':g.turns,'Blind turns':g.blind_turns,
+                     Staging:arm.journeys.staging?[arm.journeys.staging]:[]}
+  for (const [name,points] of Object.entries(positions))
+    if (points.length) element(list,'p',name+' · '+points.map(p=>'('+p.join(', ')+')').join(' / '))
+}
+let cachedIndex = -1, background = null
+function draw() {
+  const index = $('seed').selectedIndex
+  const record = data.cases[index], grid = data.maps[index]
+  if (index!==cachedIndex) {
+    cachedIndex = index
+    background = grid ? relief(grid) : null
+  }
+  const change = record.changed_links
+  $('changes').textContent = change===null?'No paired comparison':
+    'Surface links changed · '+(change.map(id=>links[id] || id).join(', ') || 'none')
+  for (const key of ['outbound','return']) $(key).setAttribute('aria-pressed',direction===key)
+  const view = extent(placements.map(key=>record[key]))
+  $('zoom').disabled = !view
+  $('zoom').setAttribute('aria-pressed',focusMouths)
+  $('zoom').textContent = focusMouths?'Show full routes':'Focus on mouths'
+  for (const key of placements) placement(key,record,view,background,grid)
+}
+$('origin').textContent = (data.synthetic?'Synthetic examples':'Terrain sample')+' · '+data.cases.length+' seeds'
+for (const record of data.cases) $('seed').add(new Option(String(record.seed),record.seed))
+$('seed').selectedIndex = Math.max(0,data.cases.findIndex(c=>c.seed===data.demo))
+$('seed').onchange = draw
+for (const [id,step] of [['prev',-1],['next',1]]) $(id).onclick = ()=>{
+  const n = data.cases.length
+  $('seed').selectedIndex = ($('seed').selectedIndex+step+n)%n
+  draw()
+}
+for (const key of ['outbound','return']) $(key).onclick = ()=>{direction=key;draw()}
+$('zoom').onclick = ()=>{focusMouths=!focusMouths;draw()}
+draw()
+</script>
+</body>
+</html>

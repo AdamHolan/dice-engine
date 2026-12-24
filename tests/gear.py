@@ -111,7 +111,7 @@ def slots_and_upgrade(save):
         db.execute("PRAGMA user_version=15")
     assert "STR 24" in run("actor", save, "worker")
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("SELECT count(*) FROM actor_equipment").fetchone() == (0,)
     play(save, "mystery", "grant-unidentified", "Belt of Stone Giant Strength")
     assert "Identify that item" in play(save, "hidden", "attune", "Belt of Stone Giant Strength", fail=True)

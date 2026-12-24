@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not dm('look','services')['offers']
     reject('remote','ticket')
     with sqlite3.connect(save) as db:
-        assert db.execute('PRAGMA user_version').fetchone()==(81,)
+        assert db.execute('PRAGMA user_version').fetchone()==(82,)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
         assert db.execute('SELECT count(*),sum(paid) FROM service_sale').fetchone()==(3,27)
 print('Dated services, atomic rollback, concurrent replay, capacity and expiry passed.')

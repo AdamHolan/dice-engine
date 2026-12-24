@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Kiln Cut · DICE field atlas</title>
+<style>
+:root{--paper:#f5f3ed;--ink:#193735;--quiet:#57706c;--edge:#d4d9ce;--accent:#a33f1e;--jade:#156856;--panel:#fffef9}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{width:min(1540px,96%);margin:auto}header{background:#143432;color:#faf6eb}header>div,.row,.bar,.join,.nav,.foot{display:flex;align-items:center;gap:12px}header>div{height:50px}
+small,.eyebrow,.tag{font:600 11px/1.2 ui-monospace,monospace;letter-spacing:1.2px;text-transform:uppercase}
+.brand{font-weight:800;font-size:17px;letter-spacing:4px}.rule{height:20px;border-left:1px solid #74908b}
+header small{color:#c0d6cd}header button{background:none;border-color:#65817a;color:white;padding:5px 13px}
+.spacer{flex:1}button,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:8px 12px;cursor:pointer;line-height:1.3;min-height:34px}
+button:hover:not(:disabled),select:hover{border-color:#779890;background:#e7f0e8;color:var(--ink)}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #df8c3a;outline-offset:2px}button:disabled{cursor:default;opacity:.48}
+h1,h2,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-1px;line-height:1.1}h1{font-size:clamp(33px,3.2vw,48px)}h2{font-size:25px}
+.bar{padding:19px 0 15px;flex-wrap:wrap}.bar p{font-size:13px;color:var(--quiet);margin-top:5px}
+.nav,.join{gap:0}.join>*{border-radius:0;margin-left:-1px}.join>:first-child{border-radius:6px 0 0 6px;margin-left:0}.join>:last-child{border-radius:0 6px 6px 0}
+.join button[aria-pressed=true],button.active{background:var(--ink);color:white;border-color:var(--ink);z-index:1}
+#seed{font-size:16px;font-weight:650;height:39px;min-width:130px}.nav button{font-size:20px;height:39px;padding:0 14px}
+.metrics{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.metrics button{flex:auto;display:flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap;font-size:13px;padding:6px 9px}.metrics b{font-size:16px;font-weight:650}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:16px;align-items:start}.plate,aside{background:var(--panel);border:1px solid var(--edge);border-radius:11px;overflow:hidden;box-shadow:0 2px 4px #15362e07}
+.plate .row,.foot{padding:10px 14px;flex-wrap:wrap;gap:8px}.plate button{padding:5px 10px;font-size:13px;min-height:32px}
+#plot{position:relative;height:clamp(345px,48vh,660px);background:#e8e1c9}
+canvas{display:block;width:100%;height:100%}#map{touch-action:none;cursor:grab}#map:active{cursor:grabbing}
+#cursor{position:absolute;left:12px;top:12px;background:#113432df;color:white;padding:6px 10px;border-radius:4px;font:11px monospace;pointer-events:none}
+.foot{font-size:12px;color:var(--quiet);gap:8px 17px}.foot span{display:inline-flex;align-items:center;gap:6px}.line{width:21px;border-top:3px solid #eb5921}.road{border-color:#72583c}.drill{border-color:#5350a0;border-top-style:dashed}.cross{font-weight:800;color:#a02f24;font-size:16px;line-height:1}
+#slice{border-top:1px solid var(--edge);background:#fcfaf2;padding:9px 0 4px}#slice .row{padding:0 14px}#section{height:148px}#slice span{font-size:12px;color:var(--quiet)}
+aside{padding:18px;display:grid;gap:13px}aside section{display:grid;gap:9px}hr{margin:0;border:0;border-top:1px solid var(--edge)}
+.tag{font-size:10px;background:#e6eee3;color:#295e4c;padding:6px 8px;border-radius:5px;display:inline-block;letter-spacing:.65px}
+aside .join button{flex:auto;font-size:13px;padding:8px 5px}#toggle{background:#a63d19;color:white;font-weight:600;border-color:#a63d19}#toggle:hover:not(:disabled){background:#8b3518;color:white}
+#direction{padding:5px 10px;width:100%;font-weight:600;background:#f5f6f0}
+.sub{font-size:12px;color:var(--quiet)}.trips{display:grid;gap:4px}
+.trip{display:grid;align-items:center;grid-template-columns:1.4fr 1fr 1fr;gap:4px;font-size:13px;text-align:right}
+.trip span:first-child{text-align:left}.trips button{width:100%;padding:8px 9px;border-color:transparent}.trips button[aria-pressed=true]{background:#dfede6;border-color:#a9c9b8;color:#144f41;font-weight:650}.trips .sub{padding:0 10px;font-size:11px}
+#report{display:flex;gap:8px;align-items:center;font-size:13px}input{accent-color:var(--jade);width:16px;height:16px;margin:0}
+#callout{background:#173b38;color:#fdfbf2;border-radius:8px;padding:14px;display:grid;gap:5px}#impact{font:24px Georgia,serif;letter-spacing:-.4px}#detail{color:#e2ede4;font-size:13px}
+#drives{font-size:12px}#drives .row{margin:5px 0}.dot{width:9px;height:9px;background:#4a5292;display:inline-block;border-radius:5px}.dot.east{background:#814877}
+details{font-size:13px}summary{font-weight:600;cursor:pointer}details p{margin-top:8px}footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--quiet);font-size:12px;padding:13px 0 20px}
+dialog{width:min(620px,95%);padding:25px;border:1px solid var(--edge);border-radius:12px;background:var(--panel);color:var(--ink)}dialog::backdrop{background:#0f2726aa}dialog p{margin:14px 0}dialog button{float:right}
+[hidden]{display:none!important}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr) 300px;gap:9px}aside{padding:12px}.bar p{max-width:395px}.plate .row{padding:8px}}
+@media(max-width:790px){.grid{display:flex;flex-direction:column}.plate,aside{width:100%}#plot{height:380px}.bar{gap:10px}.bar>.spacer,.bar p,header small.extra,.plate .eyebrow.maplabel{display:none}.metrics button{font-size:12px;padding:5px 7px;min-height:30px}.metrics{gap:5px}.foot{font-size:11px}header>div{gap:8px}.bar h1{width:100%}.plate .row{gap:4px}#slice .row{padding:4px 10px}.plate button{padding:4px 7px}#section{height:132px}}
+.metrics button[aria-pressed=true]{background:#163c38;color:white;border-color:#163c38}
+#claykey i{display:inline-block;width:52px;height:9px;background:linear-gradient(90deg,#162933,#9e7837);border-radius:2px}
+#cursor{max-width:90%}
+@media(max-width:460px){.plate .row button{font-size:12px;padding:4px 5px}.plate .row{gap:2px}.bar{justify-content:space-between}.bar>div:first-child{width:100%}.foot{gap:6px 10px}.foot span{gap:4px}.foot .line{width:14px}}
+</style>
+<header><div>
+<svg width="31" height="34" viewBox="0 0 32 34" fill="none" stroke="#edc981" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M16 1 30 9V25L16 33 2 25V9Z M16 1 7 22 30 9 2 9 25 22Z M7 22H25L16 33Z M2 25 7 22M30 25 25 22"/></svg>
+<span class="brand">DICE</span><i class="rule"></i><small>Field atlas</small><span class="spacer"></span><small class="extra">ENV1 &nbsp; / &nbsp; 100 terrain seeds</small><button id="how">Field notes</button>
+</div></header>
+<main>
+<div class="bar"><div><h1>The Kiln Cut</h1><p>Two crews follow clay into a hill. Can their workings change the journey home?</p></div><div class="spacer"></div>
+<button id="demo">Pinned hill · 42</button>
+<div class="nav join"><button id="prev" aria-label="Previous seed">‹</button><select id="seed" aria-label="Terrain seed"></select><button id="next" aria-label="Next seed">›</button></div></div>
+<nav class="metrics" id="filters" aria-label="Filter by result after clearing, yard to pit"></nav>
+<div class="grid">
+<div class="plate">
+<div class="row"><div class="join"><button id="land">Surface</button><button id="mine">Underground</button></div><span class="spacer"></span>
+<div class="join"><button id="fit">Fit route</button><button id="cut">At hill</button></div>
+<div class="join"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
+<div id="plot"><canvas id="map" aria-label="Overhead map. Drag to pan or use the zoom controls."></canvas><span id="cursor" hidden></span></div>
+<div class="foot"><span><i class="line"></i>Chosen path</span><span><i class="line road"></i>Surface track</span><span><i class="line drill"></i>Workings</span><span><i class="cross">×</i>Obstruction</span><span id="claykey" hidden>Lean <i></i> Rich clay</span></div>
+<div id="slice"><div class="row"><b class="eyebrow">West–east section</b><span class="spacer"></span><span>Clay in ochre · height exaggerated</span></div><canvas id="section" aria-label="Terrain section and on-section galleries"></canvas></div>
+</div>
+<aside>
+<div class="row"><h2 id="siteName">Seed</h2><span class="spacer"></span><span class="tag" id="badge"></span></div>
+<section id="historyPanel">
+<div class="eyebrow">Site history</div>
+<div class="join" id="history"><button data-h="untouched">Untouched</button><button data-h="working">Working</button><button data-h="abandoned">Abandoned</button></div>
+<button id="toggle"></button>
+</section>
+<section id="travelPanel"><hr><div class="eyebrow">Travel time · min:sec</div>
+<button id="direction" title="Reverse journey"></button>
+<div class="trips"><div class="trip sub"><span>Traveler</span><span id="beforeLabel">Blocked</span><span>Current</span></div>
+<button class="trip" data-i="0"></button><button class="trip" data-i="1"></button><button class="trip" data-i="2"></button></div>
+<label id="report"><input type="checkbox" id="tell"> Walker reports to resident</label>
+</section>
+<div id="callout" aria-live="polite"><div id="impact"></div><div id="detail"></div></div>
+<section id="survey"><div class="eyebrow">Excavation log</div>
+<div id="drives"></div><details><summary>Limits and field observations</summary><div id="why"></div></details></section>
+</aside>
+</div>
+<footer><span>North up · 10 m terrain samples · Drag to pan · Scroll to zoom</span><span>Local experiment &nbsp; / &nbsp; C2.1 &nbsp; · &nbsp; No campaign data</span></footer>
+</main>
+<dialog id="guide"><button onclick="this.closest('dialog').close()">Close</button><h2>Reading the atlas</h2>
+<p>Each seed supplies one 1.6 × 1.28 km terrain. The filters compare the inspected walk from yard to pit before and after clearing. Counts include every seed. Try <b>3</b> for a faster route, <b>24</b> for a slower gallery, <b>43</b> for a first crossing and <b>42</b> for two blind drives.</p>
+<p>Keep the same terrain and choose a history. In abandoned workings, move the staging. Select a traveler to trace their shortest known path. The walker and cart driver receive explicit survey observations. The resident knows only the surface until the walker reports. The cart needs 2 m of clearance, and the gallery is 1.3 m wide.</p>
+<p><span id="straight"></span> through routes ran along the row of the two mouths. They were set 160 m apart on one clay band. Crews followed a local yield score on a 10 m grid with a turn penalty. This sample cannot establish a general connection rate. An open crossing can be slower than the road.</p>
+<p>Surface routes favor a cart alignment up to 12% grade and avoid water. The road skirts high ground between the mouths. Only explicit nodes join paths. A missing road means this model found none in its corridor. The section shows the ground and excavations exactly on the mouth row. A turn away from it can disappear in section.</p>
+<p>All controls select recorded comparisons at equal elapsed time. Durations exclude excavation and clearance. An em dash means unreachable. Use the seed arrows to move within a filter. The blue and purple drives below ground distinguish west and east crews. Underground shading shows the synthetic clay richness index from 0 to 100. Excavation also depends on roof cover, depth, and the cost of turns.</p>
+</dialog>
+<script id="data" type="application/json">@@EXPERIMENT@@</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent)
+const fmt=s=>s==null?'—':Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+const colors=['#485399','#8a4274'], names=['Walker','Loaded cart','Resident']
+const classes={all:'All',faster:'Faster walk',opened:'First crossing',slower:'Slower cut',blind:'Blind drives',rejected:'No ridge'}
+const group=c=>c.rejection?'rejected':!c.contacts.length?'blind':c.comparison[0].effect==='unchanged'?'slower':c.comparison[0].effect
+let state={seed:data.demo,group:'all',history:'abandoned',clear:false,report:false,person:0,dir:0,layer:'land'}
+let c,grid,heights,water,selected,part,rows,base,selectedEdges=[],optionList,focus={x:0,y:0,z:1},drag=null
+function press(el,yes){el.setAttribute('aria-pressed',String(yes))}
+function selectGroup(g,seed){
+  state.group=g
+  optionList=data.cases.filter(v=>g==='all'||group(v)===g).map(v=>v.seed)
+  $('seed').replaceChildren(...optionList.map(k=>new Option('Seed '+String(k).padStart(2,'0'),k)))
+  document.querySelectorAll('[data-group]').forEach(b=>press(b,b.dataset.group===g))
+  choose(seed??optionList[0])
+}
+for(const [g,label] of Object.entries(classes)){
+  const n=data.cases.filter(v=>g==='all'||group(v)===g).length
+  const b=document.createElement('button')
+  b.dataset.group=g;b.innerHTML=label+' <b>'+n+'</b>';b.onclick=()=>selectGroup(g)
+  $('filters').append(b)
+}
+function choose(seed){
+  state.seed=seed;c=data.cases[seed];grid=data.maps[seed]
+  $('seed').value=seed
+  const bytes=atob(grid.pixels),n=grid.cols*grid.rows
+  water=new Uint8Array(n);heights=new Float32Array(n)
+  for(let i=0;i<n;i++){
+    heights[i]=(grid.min_cm+bytes.charCodeAt(i*3)+256*bytes.charCodeAt(i*3+1))/100
+    water[i]=bytes.charCodeAt(i*3+2)
+  }
+  if(c.rejection)state.layer='land'
+  update(true)
+}
+function update(reset=false){
+  const reject=!!c.rejection,old=state.history==='abandoned',dug=state.history!=='untouched'
+  $('siteName').textContent='Seed '+String(c.seed).padStart(2,'0')
+  $('badge').textContent=reject?'No ridge':!dug?'Unworked':c.contacts.length?'Joined':'Blind drives'
+  for(const id of ['slice','historyPanel','travelPanel','survey'])$(id).hidden=reject
+  for(const id of ['mine','cut'])$(id).disabled=reject
+  $('claykey').hidden=state.layer!=='mine'
+  press($('mine'),state.layer==='mine');press($('land'),state.layer==='land')
+  if(reject){
+    selectedEdges=[];part=null
+    $('impact').textContent='No qualifying ridge'
+    $('detail').textContent='This terrain failed the dry ridge screen. No entrances, roads or excavations were generated. The seed remains in the sample.'
+  }else{
+    const offset=state.dir*3,i=offset+state.person
+    const stage=old?(state.clear?(state.report?'reported':'cleared'):'blocked'):state.history
+    selected=c.phases[stage];part=c.histories[selected.history]
+    rows=selected.answers;base=c.phases[old?'blocked':'untouched'].answers
+    $('history').querySelectorAll('button').forEach(b=>press(b,b.dataset.h===state.history))
+    $('toggle').hidden=!old
+    $('toggle').disabled=!part.block
+    $('toggle').textContent=!part.block?'No staging present':state.clear?'Restore obstruction':'Clear fallen staging'
+    $('direction').textContent=state.dir?'Clay pit → Kiln yard   ⇄':'Kiln yard → Clay pit   ⇄'
+    $('tell').checked=old&&state.clear&&state.report
+    $('tell').disabled=!(old&&state.clear)
+    $('report').hidden=!old
+    $('beforeLabel').textContent=old?'Blocked':'Untouched'
+    document.querySelectorAll('button.trip').forEach((b,j)=>{
+      b.innerHTML='<span>'+names[j]+'</span><span>'+fmt(base[offset+j].chosen.seconds)+'</span><span>'+fmt(rows[offset+j].chosen.seconds)+'</span>'
+      press(b,j===state.person)
+    })
+    const answer=rows[i],now=answer.chosen.seconds,then=base[i].chosen.seconds,possible=answer.possible.seconds
+    selectedEdges=answer.chosen.legs
+    const usingCut=selectedEdges.some(e=>e.startsWith('b_'))
+    $('impact').textContent=now==null?'No known route':then==null?'First crossing':then>now?fmt(then-now)+' saved':usingCut?'Through the cut':'Outer road'
+    let msg=now==null?'No known passable path.':names[state.person]+' · '+(usingCut?'through the hill':'via the road')+' in '+fmt(now)+'.'
+    if(now!==possible)msg+=' A surveyed walker could cross in '+fmt(possible)+'. The resident has no report.'
+    else if(!dug)msg+=' The two mouths are only proposed sites.'
+    else if(state.person===1)msg+=' The 1.3 m passage cannot take a 2 m cart.'
+    else if(!c.contacts.length)msg+=' The two drives end separately.'
+    else if(part.block&&!state.clear)msg+=' Staging blocks the passage.'
+    else if(c.cut[state.dir].seconds>now)msg+=' The cut takes '+fmt(c.cut[state.dir].seconds)+' including approaches.'
+    else if(usingCut)msg+=state.person===2?' The walker shared the route.':' The route was inspected.'
+    $('detail').textContent=msg
+    $('drives').innerHTML=dug?['west','east'].map((k,i)=>'<div class="row"><i class="dot '+k+'"></i>'+ (i?'East':'West')+' crew<span class="spacer"></span><b>'+(part.crews[k].length_cm/100).toFixed(1)+' m</b></div>').join(''):'No crews on this terrain yet.'
+    let notes=c.surface.reasons.concat(part.reasons)
+    if(dug)for(const k of ['west','east'])notes.push(k+' · '+part.stops[k])
+    notes.push('Site '+c.site.slice(0,17)+'… · Paired comparison at 20 s.')
+    $('why').replaceChildren(...notes.map(msg=>{const p=document.createElement('p');p.textContent=msg;return p}))
+  }
+  if(reset)fit(state.layer==='mine')
+  else draw()
+  if(!reject)section()
+}
+function canvas(id){
+  const el=$(id),w=el.clientWidth,h=el.clientHeight,r=Math.min(window.devicePixelRatio||1,2)
+  el.width=Math.round(w*r);el.height=Math.round(h*r)
+  const ctx=el.getContext('2d')
+  ctx.scale(r,r)
+  return [ctx,w,h]
+}
+function line(ctx,p,color,width,dash=[]){
+  ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin=ctx.lineCap='round';ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])
+}
+function fit(close){
+  const w=$('map').clientWidth,h=$('map').clientHeight
+  let pts=[[0,0],[1600,1280]]
+  if(!c.rejection){
+    pts=close?Object.values(c.histories.working.crews).flatMap(x=>x.path):c.surface.edges.flatMap(e=>e.path).concat(Object.values(c.surface.nodes),Object.values(c.histories.working.crews).flatMap(x=>x.path))
+  }
+  const xx=pts.map(p=>p[0]),yy=pts.map(p=>p[1])
+  const x=Math.min(...xx),y=Math.min(...yy),a=Math.max(...xx),b=Math.max(...yy)
+  focus={x:(x+a)/2,y:(y+b)/2,z:Math.min((w-Math.min(132,w*.25))/(a-x+35),(h-100)/(b-y+65))}
+  draw()
+}
+const raster=document.createElement('canvas')
+let cache=''
+function richness(x,y){
+  const g=grid.clay,u=x/g.step_m,v=y/g.step_m,a=Math.min(Math.floor(u),g.cols-2),b=Math.min(Math.floor(v),g.rows-2)
+  const i=b*g.cols+a,f=u-a,t=v-b,r=g.richness
+  return (1-t)*((1-f)*r[i]+f*r[i+1])+t*((1-f)*r[i+g.cols]+f*r[i+g.cols+1])
+}
+function relief(w,h,dark){
+  const key=[c.seed,w,h,focus.x,focus.y,focus.z,dark].join('|')
+  if(cache===key)return
+  cache=key
+  const scale=Math.min(1.4,window.devicePixelRatio||1)
+  const width=raster.width=Math.round(w*scale),height=raster.height=Math.round(h*scale)
+  const ct=raster.getContext('2d'),im=ct.createImageData(width,height),d=im.data
+  const W=grid.cols,H=grid.rows,S=grid.step_m,step=1/(scale*focus.z*S)
+  let min=Infinity,max=-Infinity
+  for(let y=0;y<height;y+=12)for(let x=0;x<width;x+=12){
+    let i=Math.round(focus.x/S+(x-width/2)*step),j=Math.round(focus.y/S+(y-height/2)*step)
+    if(i<0||i>=W||j<0||j>=H)continue
+    const z=heights[i+j*W];min=Math.min(min,z);max=Math.max(max,z)
+  }
+  for(let y=0,k=0;y<height;y++){
+    const v=focus.y/S+(y-height/2)*step, iy=Math.min(H-2,Math.floor(v)),fy=v-iy
+    for(let x=0;x<width;x++,k+=4){
+      const u=focus.x/S+(x-width/2)*step,ix=Math.min(W-2,Math.floor(u)),fx=u-ix
+      if(u<0||u>W-1||v<0||v>H-1)continue
+      const i=iy*W+ix,a=heights[i],b=heights[i+1],m=heights[i+W],n=heights[i+W+1]
+      const dx=(b-a)*(1-fy)+(n-m)*fy,dy=(m-a)*(1-fx)+(n-b)*fx
+      const z=a+(m-a)*fy+dx*fx, t=Math.min(1,Math.max(0,(z-min)/Math.max(6,max-min)))
+      const noise=((x*1877^y*631^x*y*3127)%67)/67-.5
+      const interval=focus.z>.85?2:5
+      const slope=Math.sqrt(dx*dx+dy*dy)
+      const dist=Math.abs(z-Math.round(z/interval)*interval)
+      const ink=Math.max(0,1-dist/Math.max(.015,(slope*step)*(Math.round(z/interval)%5?1.05:1.9)))
+      const shade=Math.max(-62,Math.min(44,(dx+dy)*9))-ink*54+noise*7
+      let wet=(water[i]?1-fx:0)*(1-fy)+(water[i+1]?fx:0)*(1-fy)+(water[i+W]?1-fx:0)*fy+(water[i+W+1]?fx:0)*fy
+      // Join adjacent diagonal water samples without changing the travel grid.
+      if(water[i]&&water[i+W+1])wet=Math.max(wet,1-Math.abs(fx-fy)*1.8)
+      if(water[i+1]&&water[i+W])wet=Math.max(wet,1-Math.abs(fx+fy-1)*1.8)
+      let r,g,bv
+      if(dark){
+        const s=shade*.35+t*13+((fx<step*.75||fy<step*.75)&&focus.z>1.1?10:0)
+        const q=richness(u*S,v*S)/100
+        r=15+s+130*q;g=33+s+75*q;bv=47+s+5*q
+      }else if(wet>.5){
+        const s=wet<.59?-34:noise*8
+        r=108+s;g=177+s;bv=190+s
+      }else{
+        r=154+t*95+shade;g=186+t*42+shade;bv=151+t*32+shade
+      }
+      d[k]=r;d[k+1]=g;d[k+2]=bv;d[k+3]=255
+    }
+  }
+  ct.putImageData(im,0,0)
+}
+function draw(){
+  const [ctx,w,h]=canvas('map'),dark=state.layer==='mine'
+  ctx.fillStyle=dark?'#152729':'#e5e0d2';ctx.fillRect(0,0,w,h)
+  relief(w,h,dark);ctx.drawImage(raster,0,0,w,h)
+  const project=([x,y])=>[(x-focus.x)*focus.z+w/2,(y-focus.y)*focus.z+h/2]
+  const fg=dark?'#e4eadd':'#213934'
+  function dot(x,y,r,fill,stroke='#fffceb'){
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=stroke;ctx.stroke()
+  }
+  if(!c.rejection){
+    const nodes=c.surface.nodes,edges=[...c.surface.edges,...part.edges]
+    const highlight=new Set(selectedEdges)
+    const my=project(nodes.west)[1]
+    if(dark){
+      line(ctx,[[0,my],[w,my]],'#abc9c377',1,[6,6])
+      ctx.fillStyle='#d3e2db';ctx.font='10px monospace'
+      if(my>25&&my<h-20)ctx.fillText('SECTION',10,my-6)
+    }
+    for(const e of c.surface.edges){
+      const pts=e.path.map(project),road=e.id==='s_road'
+      line(ctx,pts,dark?'#79968b60':'#fffae5',road?6:4.5)
+      line(ctx,pts,dark?'#9eb5ae':'#624b32',road?2.8:1.8,road?[]:[6,3])
+    }
+    for(const e of part.edges){
+      const pts=e.path.map(project),west=e.id.startsWith('b_west')
+      line(ctx,pts,dark?'#091d21':'#fbf5e1',dark?12:8)
+      line(ctx,pts,dark?(west?'#91c4ff':'#e6a2db'):colors[west?0:1],dark?8:5)
+      line(ctx,pts,dark?'#132f43':'#faf7e4',1.4,[3,4])
+    }
+    for(const e of edges)if(highlight.has(e.id)){
+      const pts=e.path.map(project)
+      ctx.globalAlpha=(dark && e.id.startsWith('s_')) ? .47 : 1
+      line(ctx,pts,'#fff6d7',5)
+      line(ctx,pts,'#dd4615',3.4)
+      ctx.globalAlpha=1
+    }
+    if(part.crews){
+      for(const [key,crew] of Object.entries(part.crews)){
+        const p=crew.path.at(-1)
+        if(c.contacts.some(q=>q.every((v,j)=>v===p[j])))continue
+        const [x,y]=project(p);dot(x,y,5,colors[key==='west'?0:1])
+      }
+      for(const point of c.contacts){const [x,y]=project(point);dot(x,y,5,'#008166')}
+    }
+    const boxes=[]
+    function label([x,y],name,fill,west,top){
+      if(x<0||x>w||y<0||y>h)return
+      ctx.font='600 12px system-ui'
+      const size=ctx.measureText(name).width+16
+      const options=[]
+      for(const up of [top,!top])for(const left of [west,!west]){
+        const a=Math.max(4,Math.min(w-size-4,x+(left?-size-7:7)))
+        const b=y+(up?-33:11)
+        if(b>3&&b<h-24)options.push([a,b])
+      }
+      const pos=options.find(([a,b])=>!boxes.some(([l,t,v])=>a+size+3>l&&l+v+3>a&&Math.abs(t-b)<25))
+      dot(x,y,5,fill)
+      if(!pos)return
+      const [a,b]=pos;boxes.push([a,b,size])
+      ctx.beginPath();ctx.roundRect(a,b,size,22,4);ctx.fillStyle=fill;ctx.fill()
+      ctx.fillStyle='#fffef6';ctx.fillText(name,a+8,b+15)
+    }
+    label(project(nodes.yard),'Kiln yard','#173a37',true,true)
+    label(project(nodes.pit),'Clay pit','#173a37',false,true)
+    label(project(nodes.west),'West',colors[0],true,false)
+    label(project(nodes.east),'East',colors[1],false,false)
+    if(part.block&&!state.clear){
+      const e=part.edges.find(edge=>edge.id===part.block.edge)
+      const [x,y]=project(e.path[part.block.index])
+      dot(x,y,8,'#aa341e')
+      line(ctx,[[x-3,y-3],[x+3,y+3]],'white',2)
+      line(ctx,[[x+3,y-3],[x-3,y+3]],'white',2)
+    }
+  }
+  ctx.fillStyle=fg;ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText('N',w-27,23)
+  ctx.beginPath();ctx.moveTo(w-27,28);ctx.lineTo(w-34,49);ctx.lineTo(w-27,44);ctx.lineTo(w-20,49);ctx.fill()
+  const metres=[1,2,5,10,20,50,100,200,500,1000].filter(m=>m*focus.z<=100).at(-1)||1
+  const end=18+focus.z*metres
+  ctx.fillStyle=dark?'#102a2dd9':'#fffbedcf';ctx.fillRect(9,h-45,end+1,36)
+  ctx.fillStyle=fg;ctx.textAlign='left';ctx.fillText(metres+' m',18,h-29)
+  line(ctx,[[18,h-21],[18,h-16],[end,h-16],[end,h-21]],fg,2)
+}
+function section(){
+  const [ctx,w,h]=canvas('section'),z=c.profile_cm,band=c.clay_cm
+  const low=Math.min(...z,band[0])-120,high=Math.max(...z,band[1])+110
+  const x=i=>43+i*(w-60)/26,y=v=>9+(high-v)*(h-35)/(high-low)
+  const pts=z.map((v,i)=>[x(i),y(v)])
+  ctx.save();ctx.beginPath();ctx.moveTo(x(0),h-23)
+  for(const p of pts)ctx.lineTo(...p)
+  ctx.lineTo(x(26),h-23);ctx.closePath()
+  ctx.fillStyle='#ddd3ba';ctx.fill();ctx.clip()
+  ctx.fillStyle='#c98a49';ctx.fillRect(0,y(band[1]),w,y(band[0])-y(band[1]))
+  for(let i=-h;i<w;i+=8)line(ctx,[[i,h],[i+h,0]],'#7f664322',1)
+  ctx.restore();line(ctx,pts,'#2b5948',2)
+  ctx.font='11px monospace';ctx.fillStyle='#47605a';ctx.textAlign='right'
+  for(let n=Math.ceil(low/500)*500;n<high;n+=500){
+    if(y(n)>h-27)continue
+    ctx.fillText(n/100+'m',39,y(n)+4)
+    line(ctx,[[43,y(n)],[w-16,y(n)]],'#7e816d55',1,[3,4])
+  }
+  ctx.textAlign='center'
+  for(const [k,i] of [['West',5],['East',21]]){
+    line(ctx,[[x(i),y(z[i])],[x(i),h-19]],'#31463a',1,[3,3])
+    ctx.fillText(k,x(i),h-6)
+  }
+  ctx.fillText('160 m',x(13),h-6)
+  const toSlice=p=>[x((p[0]-c.surface.nodes.yard[0])/10),y(p[2])]
+  for(const e of part.edges){
+    for(let i=1;i<e.path.length;i++){
+      const pair=e.path.slice(i-1,i+1)
+      if(pair.some(p=>p[1]!==c.surface.nodes.west[1]))continue
+      line(ctx,pair.map(toSlice),colors[e.id.startsWith('b_west')?0:1],4)
+    }
+  }
+  if(part.block&&!state.clear){
+    const p=part.edges.find(e=>e.id===part.block.edge).path[part.block.index]
+    if(p[1]===c.surface.nodes.west[1]){
+      const [px,py]=toSlice(p)
+      ctx.fillStyle='#ac3219';ctx.fillRect(px-3,py-6,6,12)
+    }
+  }
+}
+function zoom(factor,dx=0,dy=0){
+  const next=Math.min(12,Math.max(.15,focus.z*factor))
+  focus.x+=dx*(1/focus.z-1/next);focus.y+=dy*(1/focus.z-1/next)
+  focus.z=next;pan()
+}
+function pan(){
+  focus.x=Math.max(0,Math.min(1600,focus.x));focus.y=Math.max(0,Math.min(1280,focus.y));draw()
+}
+const map=$('map')
+map.onwheel=e=>{
+  e.preventDefault()
+  zoom(e.deltaY<0?1.2:1/1.2,e.offsetX-map.clientWidth/2,e.offsetY-map.clientHeight/2)
+}
+map.onpointerdown=e=>{
+  map.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,focus.x,focus.y]
+  $('cursor').hidden=true
+}
+map.onpointermove=e=>{
+  if(drag){
+    focus.x=drag[2]-(e.clientX-drag[0])/focus.z;focus.y=drag[3]-(e.clientY-drag[1])/focus.z
+    pan();return
+  }
+  const x=Math.round((focus.x+(e.offsetX-map.clientWidth/2)/focus.z)/10)
+  const y=Math.round((focus.y+(e.offsetY-map.clientHeight/2)/focus.z)/10)
+  const i=y*grid.cols+x
+  $('cursor').hidden=x<0||x>=grid.cols||y<0||y>=grid.rows
+  if(!$('cursor').hidden)$('cursor').textContent=x*10+' E · '+y*10+' S · '+heights[i].toFixed(1)+' m'+(water[i]?' · water':'')+(state.layer==='mine'?' · clay '+richness(x*10,y*10).toFixed(0)+'/100':'')
+}
+map.onpointercancel=map.onlostpointercapture=map.onpointerup=()=>drag=null
+map.onpointerleave=()=>$('cursor').hidden=true
+$('how').onclick=()=>$('guide').showModal()
+$('seed').onchange=e=>choose(+e.target.value)
+$('demo').onclick=()=>{state.layer='land';selectGroup('all',data.demo)}
+$('next').onclick=()=>choose(optionList[(optionList.indexOf(c.seed)+1)%optionList.length])
+$('prev').onclick=()=>choose(optionList[(optionList.indexOf(c.seed)+optionList.length-1)%optionList.length])
+$('land').onclick=()=>{state.layer='land';update(true)}
+$('mine').onclick=()=>{state.layer='mine';update(true)}
+$('cut').onclick=()=>fit(true)
+$('fit').onclick=()=>fit(false)
+$('minus').onclick=()=>zoom(.7)
+$('plus').onclick=()=>zoom(1.45)
+$('direction').onclick=()=>{state.dir=1-state.dir;update()}
+$('toggle').onclick=()=>{state.clear=!state.clear;state.report=false;update()}
+$('tell').onchange=e=>{state.report=e.target.checked;update()}
+document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{state.history=b.dataset.h;update()})
+document.querySelectorAll('button.trip').forEach(b=>b.onclick=()=>{state.person=+b.dataset.i;update()})
+window.onresize=()=>update(true)
+$('straight').textContent=data.summary.straight.length+' of '+data.summary.joined
+selectGroup('all',data.demo)
+</script>
+</html>

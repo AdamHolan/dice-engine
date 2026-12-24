@@ -58,7 +58,7 @@ def old_rows_and_caps(save):
     assert "2 x Silver Ring [worth 2500 cp each]" in run("inventory", save)
     with sqlite3.connect(save) as db:
         assert db.execute("SELECT id,name,quantity,worth FROM inventory ORDER BY id").fetchall() == rows
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
     for i in range(10):
         play(save, f"stack-{i}", "grant-unidentified", "Sealed envelope|99")
     play(save, "fill-stack", "grant-unidentified", "sealed envelope|9")

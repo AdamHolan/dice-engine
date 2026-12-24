@@ -132,7 +132,7 @@ def migration(root):
     t.run("load")
     assert before==t.state()
     with sqlite3.connect(t.save) as db:
-        assert db.execute("PRAGMA user_version").fetchone()==(81,)
+        assert db.execute("PRAGMA user_version").fetchone()==(82,)
         assert db.execute("SELECT count(*) FROM coin_lot").fetchone()==(0,)
 
 

@@ -54,7 +54,7 @@ def allies_share_combat_rules(save):
     assert "in South Road" in ally and "HP 9/11" in ally
     with sqlite3.connect(save) as db:
         assert db.execute("SELECT count(*) FROM encounter").fetchone() == (0,)
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
@@ -109,7 +109,7 @@ def timed_companion_expires(save):
     assert replay["replayed"] and replay["details"]["companion_events"] == joined
     with sqlite3.connect(save) as db:
         assert db.execute("SELECT count(*) FROM encounter_companion").fetchone() == (0,)
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 

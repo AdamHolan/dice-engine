@@ -157,7 +157,7 @@ with tempfile.TemporaryDirectory() as folder:
         db.executescript('DROP TABLE vessel_space; PRAGMA user_version=65;')
     play(s,'upgrade','wait','1')
     assert 'respite' not in look(s) and look(s)['vessel_carried']
-    assert query(s,'PRAGMA user_version') == [(81,)]
+    assert query(s,'PRAGMA user_version') == [(82,)]
     print('Schema 65 upgrade retains the earlier vessel behavior')
 
     s = start('outside-clock')

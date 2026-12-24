@@ -201,7 +201,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert dm('expedition')==before and not local()
     assert dm('expedition')['remaining']==1
     with sqlite3.connect(save) as db:
-        assert db.execute('PRAGMA user_version').fetchone()==(81,)
+        assert db.execute('PRAGMA user_version').fetchone()==(82,)
     src = root/'bad.json'
     for i,patch in enumerate([{'profile':'missing'},{'id':'chain-spirit'},{'id':'ves'},
                               {'group':'unknown'},{'name':''},{'unknown':1}]):

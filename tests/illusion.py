@@ -141,7 +141,7 @@ with tempfile.TemporaryDirectory() as folder:
     play(s,'time','wait','1')
     assert look(s)['invisible_seconds'] == 3540 and 'illusion' not in look(s)
     with sqlite3.connect(s) as db:
-        assert db.execute('PRAGMA user_version').fetchone() == (81,)
+        assert db.execute('PRAGMA user_version').fetchone() == (82,)
     s = start('interaction')
     play(s,'vanish','cast','invisibility')
     play(s,'appear','cast',image)

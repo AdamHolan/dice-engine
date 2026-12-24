@@ -413,7 +413,7 @@ def lightning_line(save):
     run("npc-defense", save, "near", "lightning", "resistance")
     run("npc-defense", save, "middle", "lightning", "immunity")
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("SELECT (defenses >> 6) & 3 FROM npc_combatant WHERE id='near'").fetchone() == (2,)
     place(save, 7, 4, "wall")
     play(save, "fight", "fight", ",".join(npcs), "--dice", "18", *("1",) * len(npcs))

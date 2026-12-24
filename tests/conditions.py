@@ -150,7 +150,7 @@ def frost_and_hold(save):
         db.executescript("DROP TABLE recurring_heal; ALTER TABLE encounter DROP COLUMN action_spent; ALTER TABLE npc_combatant DROP COLUMN necrotic_defense; ALTER TABLE npc_combatant DROP COLUMN acid_defense; ALTER TABLE npc_combatant DROP COLUMN psychic_defense; ALTER TABLE npc_combatant DROP COLUMN thunder_defense; ALTER TABLE npc_combatant DROP COLUMN poison_defense; ALTER TABLE play_state DROP COLUMN petrified; ALTER TABLE npc_combatant DROP COLUMN petrified; PRAGMA user_version=24;")
     view = look(save)
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
     assert view["spell_slots"] == slots and view["concentration"] == "Hold Person"
     assert "HP 95/99" in run("npc", save, "mage")

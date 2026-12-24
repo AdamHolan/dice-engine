@@ -270,6 +270,7 @@ const char *td_native_spell_support(const char *slug)
     if (!strcmp(slug, "ice-storm")) return "mixed bludgeoning and cold burst with persistent difficult terrain";
     if (!strcmp(slug, "polymorph")) return "encounter beast form, separate hit points and concentration";
     if (!strcmp(slug, "magic-missile")) return "first-level casting, one target, upcasting through ninth level";
+    if (!strcmp(slug, "bless")) return "encounter allies gain 1d4 on attacks and saves with concentration";
     if (!strcmp(slug, "shield-of-faith")) return "self-cast with concentration";
     if (!strcmp(slug, "counterspell")) return "archmage reaction against player spells through third level";
     if (!strcmp(slug, "mage-armor")) return "preexisting archmage effect with expiry";
@@ -532,8 +533,9 @@ static int apply_npc_damage(TdPlayState *state, TdEncounter *encounter, TdPlayDi
     if (npc->invisible && total > 0 && fighter->active && !td_incapacitated(encounter, seat)) {
         int roll, dc = total / 2 > 10 ? total / 2 : 10;
         bool saved;
-        if (!td_resolve_save(dice, td_fighter_save_modifier(state, encounter, seat, TD_CON), dc,
-                             td_condition_save_edge(encounter, seat, TD_CON), &roll, &saved, error)) return -1;
+        if (!td_combat_save(state, encounter, seat, dice,
+            td_fighter_save_modifier(state, encounter, seat, TD_CON), dc,
+            td_condition_save_edge(encounter, seat, TD_CON), &roll, &saved, error)) return -1;
         if (!saved) npc->invisible = false;
     }
     if (!fighter->active) npc->invisible = false;
@@ -631,8 +633,9 @@ static bool apply_player_damage(TdPlayState *state, TdEncounter *encounter, TdPl
         int dc = total_damage >= 20 ? total_damage / 2 : 10;
         int total;
         bool saved;
-        if (!td_resolve_save(dice, td_fighter_save_modifier(state, encounter, 0, TD_CON), dc,
-                             td_combat_heavy_load(state, encounter, 0) ? TD_DISADVANTAGE : TD_NORMAL, &total, &saved, error)) {
+        if (!td_combat_save(state, encounter, 0, dice,
+            td_fighter_save_modifier(state, encounter, 0, TD_CON), dc,
+            td_combat_heavy_load(state, encounter, 0) ? TD_DISADVANTAGE : TD_NORMAL, &total, &saved, error)) {
             return false;
         }
         if (!saved && !end_player_concentration(state, encounter, dice, error)) return false;
@@ -738,8 +741,9 @@ static bool roll_moonbeam_save(TdRuleFrame *frame, TdError *error)
     TdEdge edge = td_combat_heavy_load(frame->state, frame->encounter, frame->target)
         ? TD_DISADVANTAGE : td_condition_save_edge(frame->encounter, frame->target, TD_CON);
     frame->spell_save->rolled = true;
-    return td_resolve_save(frame->dice, modifier, frame->dice->area_cast.dc, edge,
-                           &frame->spell_save->total, &frame->spell_save->saved, error);
+    return td_combat_save(frame->state, frame->encounter, frame->target, frame->dice,
+        modifier, frame->dice->area_cast.dc, edge,
+        &frame->spell_save->total, &frame->spell_save->saved, error);
 }
 
 static bool resolve_moonbeam_damage(TdRuleFrame *frame, TdError *error)
@@ -795,6 +799,7 @@ static bool moonbeam_damage(TdPlayState *state, TdEncounter *encounter, TdPlayDi
     dice->area_cast = (TdAreaCast){.spell = "moonbeam", .damage_type = "radiant", .save_ability = "con", .dc = dc,
                                    .level = state->zone.level};
     TdRuleFrame frame = {.state = state, .encounter = encounter, .dice = dice, .source = 0, .target = seat,
+                         .area.origin = state->zone.origin,
                          .level = state->zone.level, .rule_context = &resolution, .area_rule = &pinned_rule,
                          .count = state->zone.level, .sides = 10, .select_area_targets = select_moonbeam_target,
                          .roll_area_save = roll_moonbeam_save, .resolve_area_damage = resolve_moonbeam_damage};
@@ -934,7 +939,8 @@ static bool gust_at_turn_start(TdPlayState *state, TdEncounter *encounter, TdPla
         TdConcentration size_effect = td_size_effect(state, TD_NPC_ACTOR, fighter->npc.id);
         TdEdge edge = size_effect == TD_ENLARGED ? TD_ADVANTAGE : size_effect == TD_REDUCED ? TD_DISADVANTAGE : TD_NORMAL;
         int strength = td_fighter_save_modifier(state, encounter, seat, TD_STR);
-        if (!td_resolve_save(dice, strength, save->dc, edge, &save->total, &save->saved, error)) return false;
+        if (!td_combat_save(state, encounter, seat, dice,
+            strength, save->dc, edge, &save->total, &save->saved, error)) return false;
         save->rolled = true;
     }
     size_t used = strlen(dice->reactions);
@@ -989,8 +995,9 @@ static bool roll_form_bite(TdPlayState *state, TdEncounter *encounter, TdPlayDic
     TdEdge edge;
     int ac = td_combatant_ac(state, encounter, target) + td_board_cover(encounter, source, target);
     return td_condition_attack_edge(state, encounter, dice, source, target, TD_STR, advantage, false, &edge, error)
-        && td_resolve_attack_dice(dice, form->attack, ac, form->dice, form->sides, form->bonus, 0, NULL,
-                                  edge, vulnerable, attack, error);
+        && td_combat_attack_dice(state, encounter, source, dice,
+            form->attack, ac, form->dice, form->sides, form->bonus, 0, NULL,
+            edge, vulnerable, attack, error);
 }
 
 static bool form_bite_rider(const TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
@@ -1000,9 +1007,10 @@ static bool form_bite_rider(const TdPlayState *state, TdEncounter *encounter, Td
     if (!form->prone_dc || !victim->active || (!target && !state->hp)) return true;
     int total;
     bool saved;
-    if (!td_resolve_save(dice, td_fighter_save_modifier(state, encounter, target, TD_STR),
-                         form->prone_dc, td_condition_save_edge(encounter, target, TD_STR),
-                         &total, &saved, error)) return false;
+    if (!td_combat_save(state, encounter, target, dice,
+        td_fighter_save_modifier(state, encounter, target, TD_STR),
+        form->prone_dc, td_condition_save_edge(encounter, target, TD_STR),
+        &total, &saved, error)) return false;
     if (!saved) {
         victim->prone = true;
         size_t used = strlen(dice->reactions);
@@ -1153,9 +1161,10 @@ static bool leaving_reach(TdPlayState *state, TdEncounter *encounter, TdPlayDice
         } else {
             TdEdge edge;
             if (!td_condition_attack_edge(state, encounter, dice, i, mover_seat, equipment.ability, false, !i && state->heavy_load, &edge, error)
-                || !td_resolve_attack_dice(dice, attack, ac + td_board_cover(encounter, i, mover_seat),
-                                      i ? 1 : equipment.damage_count, sides, modifier + equipment.damage_bonus,
-                                      size_rider, &equipment, edge, false, &result, error)
+                || !td_combat_attack_dice(state, encounter, i, dice,
+                    attack, ac + td_board_cover(encounter, i, mover_seat),
+                    i ? 1 : equipment.damage_count, sides, modifier + equipment.damage_bonus,
+                    size_rider, &equipment, edge, false, &result, error)
                 || (!i && !sneak_attack(state, encounter, dice, &equipment, mover_seat, edge, &result, error)))
                 return false;
         }
@@ -1331,9 +1340,10 @@ static bool guessed_opponent(const TdPlayState *state, const TdEncounter *e, TdP
 // Even a natural 20 misses. Consume attacker-side effects and the blind roll.
 static bool miss_square(TdPlayState *state, TdEncounter *e, TdPlayDice *dice, TdError *error)
 {
-    bool disadvantage = true;
-    if (!td_consume_attack_disadvantage(state, e, dice, e->turn, &disadvantage, error)
-        || !td_play_d20(dice, TD_DISADVANTAGE, error)) return false;
+    TdEdge edge;
+    TdMeleeResult ignored;
+    if (!td_noncreature_attack_edge(state, e, dice, e->turn, true, &edge, error)
+        || !td_combat_attack_roll(state, e, e->turn, dice, 0, 0, edge, 20, false, &ignored, error)) return false;
     td_reveal(e, e->turn);
     snprintf(dice->result->message, sizeof dice->result->message, "Attack misses.");
     return true;
@@ -1425,9 +1435,11 @@ static bool player_weapon(sqlite3 *db, TdPlayState *state, TdEncounter *encounte
     TdEdge edge;
     if (!td_condition_attack_edge(state, encounter, dice, 0, seat, equipment.ability,
                                   paralyzed, disadvantage, &edge, error)
-        || !td_resolve_attack_dice(dice, modifier + proficiency + bonus, ac, equipment.damage_count, sides, modifier + bonus + equipment.damage_bonus, size_rider, &equipment,
-                           edge, paralyzed && td_fighter_range(player, target) <= MELEE_REACH,
-                           &attack, error)) return false;
+        || !td_combat_attack_dice(state, encounter, 0, dice,
+            modifier + proficiency + bonus, ac, equipment.damage_count, sides,
+            modifier + bonus + equipment.damage_bonus, size_rider, &equipment,
+            edge, paralyzed && td_fighter_range(player, target) <= MELEE_REACH,
+            &attack, error)) return false;
     if (!sneak_attack(state, encounter, dice, &equipment, seat, edge, &attack, error)) return false;
     if (tracking && !td_ammo_spend(db, &arrow, bonus, attack.hit, error)) return false;
     if (guess && !attack.hit) {
@@ -1494,8 +1506,9 @@ static bool npc_melee(TdPlayState *state, TdEncounter *encounter, TdPlayDice *di
     bool vulnerable = (!target && !state->hp) || td_paralyzed(encounter, target);
     TdEdge edge;
     if (!td_condition_attack_edge(state, encounter, dice, source, target, TD_STR, vulnerable, false, &edge, error)
-        || !td_resolve_attack(dice, npc->attack, ac + cover, npc->damage_sides, npc->damage_bonus,
-                              weapon_size_rider(state, npc), edge, vulnerable, &attack, error)) return false;
+        || !td_combat_attack_dice(state, encounter, source, dice,
+            npc->attack, ac + cover, 1, npc->damage_sides, npc->damage_bonus,
+            weapon_size_rider(state, npc), NULL, edge, vulnerable, &attack, error)) return false;
     char tail[128] = "";
     if (target) {
         attack.damage = damage_npc(state, encounter, dice, target, attack.damage, TD_BLUDGEONING, error);
@@ -1540,10 +1553,11 @@ static bool confused_melee(TdPlayState *state, TdEncounter *encounter, TdPlayDic
     TdMeleeResult attack;
     if (!td_condition_attack_edge(state, encounter, dice, source, target, equipment.ability,
                                   td_paralyzed(encounter, target), !source && state->heavy_load, &edge, error)
-        || !td_resolve_attack_dice(dice, strength + proficiency, ac, source ? 1 : equipment.damage_count, sides, bonus + equipment.damage_bonus,
-                              source ? weapon_size_rider(state, &attacker->npc)
-                                     : sides ? weapon_size_rider(state, NULL) : 0,
-                              &equipment, edge, td_paralyzed(encounter, target), &attack, error)
+        || !td_combat_attack_dice(state, encounter, source, dice,
+            strength + proficiency, ac, source ? 1 : equipment.damage_count, sides, bonus + equipment.damage_bonus,
+            source ? weapon_size_rider(state, &attacker->npc)
+                   : sides ? weapon_size_rider(state, NULL) : 0,
+            &equipment, edge, td_paralyzed(encounter, target), &attack, error)
         || (!source && !sneak_attack(state, encounter, dice, &equipment, target, edge, &attack, error)))
         return false;
     char note[128] = "";
@@ -1834,6 +1848,7 @@ static bool cast_zone(sqlite3 *db, TdPlayState *state, TdEncounter *encounter, T
     area.expires = state->seconds + spell->duration;
     const TdRuleProgram *trigger_rule = td_rule_find(TD_RULE_AREA_TRIGGER_SPELL, spell->slug);
     if (trigger_rule) td_area_rule_snapshot_capture(&area, trigger_rule);
+    if (!source && area.kind == TD_INSECT_PLAGUE) strcpy(area.origin.id, dice->command->id);
     snprintf(dice->result->message, sizeof dice->result->message, "%s %s %s around %d,%d.",
              source ? caster->npc.name : "You", source ? "casts" : "cast", name, area.x, area.y);
     return td_area_place(state, encounter, dice, source, area, error);
@@ -1984,6 +1999,7 @@ static bool cast_moonbeam(TdPlayState *state, TdEncounter *encounter, TdPlayDice
         if (area_rule->steps[i].op == TD_RULE_ROLL_POOL)
             state->zone.roll_pool_guard = area_rule->steps[i].guard;
     snprintf(state->zone.location, sizeof state->zone.location, "%s", state->location_id);
+    strcpy(state->zone.origin.id, dice->command->id);
     encounter->zone_entries = 0;
     snprintf(dice->result->message, sizeof dice->result->message, "Moonbeam fills the area around %d,%d.", x, y);
     return true;
@@ -2216,8 +2232,9 @@ static bool rule_condition_save(TdRuleFrame *frame, TdError *error)
 {
     int modifier = td_fighter_save_modifier(frame->state, frame->encounter, frame->target,
                                              frame->condition_rule->condition_ability);
-    return td_resolve_save(frame->dice, modifier, frame->dice->direct_save.dc, TD_NORMAL,
-                           &frame->save_total, &frame->saved, error);
+    return td_combat_save(frame->state, frame->encounter, frame->target, frame->dice,
+        modifier, frame->dice->direct_save.dc, TD_NORMAL,
+        &frame->save_total, &frame->saved, error);
 }
 
 static bool rule_apply_save_condition(TdRuleFrame *frame, TdError *error)
@@ -2481,7 +2498,8 @@ static bool cast_save_condition(TdPlayState *state, TdEncounter *encounter, TdPl
         int modifier = td_fighter_save_modifier(state, encounter, target, spell->save);
         int total;
         bool saved;
-        if (!td_resolve_save(dice, modifier, dc, TD_NORMAL, &total, &saved, error)) return false;
+        if (!td_combat_save(state, encounter, target, dice,
+            modifier, dc, TD_NORMAL, &total, &saved, error)) return false;
         const char *name = target ? encounter->fighters[target].npc.name : state->actor.name;
         size_t used = i ? strlen(message) : 0;
         snprintf(message + used, size - used, "%s%s %s %s (%s %d vs DC %d).",
@@ -2512,7 +2530,8 @@ static bool spell_saving_throw(const TdPlayState *state, const TdEncounter *enco
     int modifier = td_fighter_save_modifier(state, encounter, seat, ability) + hit->cover;
     TdEdge edge = td_combat_heavy_load(state, encounter, seat) && ability == TD_DEX ? TD_DISADVANTAGE
         : td_condition_save_edge(encounter, seat, ability);
-    return td_resolve_save(dice, modifier, dc, edge, &hit->total, &hit->saved, error);
+    return td_combat_save(state, encounter, seat, dice,
+        modifier, dc, edge, &hit->total, &hit->saved, error);
 }
 
 static bool prepare_direct_save(TdPlayDice *dice, const TdPlayState *state, const TdEncounter *encounter,
@@ -2585,9 +2604,8 @@ static bool rule_spell_attack(TdRuleFrame *frame, TdError *error)
         TdSquare square = {frame->prop->x, frame->prop->y};
         bool disadvantage = !td_board_sight(frame->encounter, 0, square.x, square.y)
             || ranged_threat(frame->state, frame->encounter, 0);
-        if (!td_consume_attack_disadvantage(frame->state, frame->encounter, frame->dice, 0, &disadvantage, error))
+        if (!td_noncreature_attack_edge(frame->state, frame->encounter, frame->dice, 0, disadvantage, &edge, error))
             return false;
-        edge = disadvantage ? TD_DISADVANTAGE : TD_NORMAL;
         modifier = td_player_spell_dc(frame->state, frame->ability) - 8;
         cover = td_board_cover_at(frame->encounter, 0, square);
         ac = frame->prop->armor_class + cover;
@@ -2599,7 +2617,8 @@ static bool rule_spell_attack(TdRuleFrame *frame, TdError *error)
     }
     frame->attack_ac = ac;
     frame->attack_cover = cover;
-    return td_resolve_attack_roll(frame->dice, modifier, ac, edge, 20, critical, &frame->attack, error);
+    return td_combat_attack_roll(frame->state, frame->encounter, frame->source, frame->dice,
+        modifier, ac, edge, 20, critical, &frame->attack, error);
 }
 
 static bool rule_prop_result(TdRuleFrame *frame, TdError *error)
@@ -2760,14 +2779,16 @@ static bool player_prop_attack(sqlite3 *db, TdPlayState *state, TdEncounter *enc
     bool unseen = !td_board_sight(encounter, 0, target.x, target.y);
     int ac = target.armor_class + td_board_cover_at(encounter, 0, (TdSquare){target.x, target.y});
     TdMeleeResult attack;
-    bool disadvantage = unseen || state->heavy_load;
-    if (!td_consume_attack_disadvantage(state, encounter, dice, 0, &disadvantage, error)) return false;
-    TdEdge edge = disadvantage ? TD_DISADVANTAGE : TD_NORMAL;
+    TdEdge edge;
+    if (!td_noncreature_attack_edge(state, encounter, dice, 0, unseen || state->heavy_load, &edge, error))
+        return false;
     int modifier = state->actor.ability[equipment.ability] / 2 - 5;
     int proficiency = equipment.proficiency + equipment.attack_bonus;
     int sides = equipment.damage_sides;
     int size_rider = sides ? weapon_size_rider(state, NULL) : 0;
-    if (!td_resolve_attack_dice(dice, modifier + proficiency, ac, equipment.damage_count, sides, modifier + equipment.damage_bonus, size_rider, &equipment, edge, false, &attack, error))
+    if (!td_combat_attack_dice(state, encounter, 0, dice,
+        modifier + proficiency, ac, equipment.damage_count, sides,
+        modifier + equipment.damage_bonus, size_rider, &equipment, edge, false, &attack, error))
         return false;
     return td_scene_damage_prop(db, state, encounter, dice, &target, equipment.weapon,
                                 td_damage_type_name(equipment.type), &attack, error);
@@ -2788,8 +2809,9 @@ static bool resolve_spell_strike(TdPlayState *state, TdEncounter *encounter, TdP
     TdAbility ability = profile ? profile->casting : spell->ability;
     if (!spell_attack_setup(state, encounter, dice, target, spell->melee, ability,
                             &modifier, &ac, &edge, &critical, error)
-        || !td_resolve_attack_dice(dice, modifier, ac, count, spell->sides, bonus, 0, NULL, edge,
-                                  critical, &attack, error)) return false;
+        || !td_combat_attack_dice(state, encounter, encounter->turn, dice,
+            modifier, ac, count, spell->sides, bonus, 0, NULL, edge,
+            critical, &attack, error)) return false;
     const char *name = target ? victim->npc.name : state->actor.name;
     strike->natural = attack.natural;
     strike->total = attack.attack_total;
@@ -3378,8 +3400,9 @@ static bool cast_polymorph(sqlite3 *db, TdPlayState *state, TdEncounter *encount
         int dc = source ? ARCHMAGE_SPELL_DC : td_player_spell_dc(state, TD_INT);
         int total;
         bool saved;
-        if (!td_resolve_save(dice, td_fighter_save_modifier(state, encounter, target, TD_WIS), dc,
-                             td_condition_save_edge(encounter, target, TD_WIS), &total, &saved, error)) return false;
+        if (!td_combat_save(state, encounter, target, dice,
+            td_fighter_save_modifier(state, encounter, target, TD_WIS), dc,
+            td_condition_save_edge(encounter, target, TD_WIS), &total, &saved, error)) return false;
         if (saved) {
             snprintf(dice->result->message, sizeof dice->result->message,
                      "%s resists Polymorph (Wisdom %d against DC %d).", name, total, dc);
@@ -3465,6 +3488,63 @@ static bool cast_minor_illusion(sqlite3 *db, TdPlayState *state, TdEncounter *e,
     return td_illusion_place(db, state, e, dice, v, error);
 }
 
+static bool cast_bless(sqlite3 *db, TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice, TdError *error)
+{
+    const char *request = dice->command->target;
+    if (!encounter->count) return td_fail(error, "Bless needs an active encounter.");
+    if (!td_player_spell_preparation(db, state, request, error)) return false;
+    if (encounter->fighters[0].bonus == TD_BONUS_SPELL)
+        return td_fail(error, "You already cast a bonus-action spell.");
+    const char *args = request + strlen("bless");
+    int level = 1;
+    if (*args == '@') {
+        if (args[1] < '1' || args[1] > '9' || (args[2] && args[2] != ' '))
+            return td_fail(error, "Use bless@1 through bless@9.");
+        level = args[1] - '0';
+        args += 2;
+    }
+    if (!state->spell_slots[level - 1]) return td_fail(error, "No level %d spell slots left.", level);
+    if (state->seconds > INT32_MAX - TD_BLESS_DURATION) return td_fail(error, "Bless exceeds the clock limit.");
+
+    char tokens[TD_SPELL_ATTACKS_MAX][TARGET_REF_MAX + 1];
+    int count;
+    if (!parse_target_declaration(args, 0, tokens, TD_FIGHTERS_MAX, &count, error)) return false;
+    if (count > level + 2) return td_fail(error, "Bless can target up to %d allies at this level.", level + 2);
+    TdModifierSource source = {.group = TD_MODIFIER_BLESS, .caster = td_combatant_ref(state, encounter, 0),
+        .applied_at = state->seconds, .expires = state->seconds + TD_BLESS_DURATION, .recipient_count = count};
+    snprintf(source.origin.id, sizeof source.origin.id, "%s", dice->command->id);
+    for (int i = 0; i < count; ++i) {
+        int seat = named_living_target(state, encounter, tokens[i], "Bless", error);
+        if (seat < 0) return false;
+        source.recipients[i] = td_combatant_ref(state, encounter, seat);
+        TdTargetRef target = {.kind = TD_TARGET_ACTOR, .actor = source.recipients[i]};
+        TdTargetCheck check;
+        TdTargetPolicy policy = {.range_cells = 6, .relation = TD_TARGET_RELATION_SAME_SIDE,
+                                 .require_line_of_effect = true};
+        if (!td_target_check(db, state, encounter, source.caster, target, policy, &check, error)) return false;
+        if (!check.eligible) {
+            td_error_set_target_candidate(error, &target, check.rejection);
+            return td_fail(error, check.rejection == TD_TARGET_REJECT_OPPOSING_SIDE
+                ? "Choose yourself or allies for Bless." : "Bless needs a clear path within 30 feet.");
+        }
+    }
+    if (!td_validate_modifier_sources(&source, 1, state->seconds, error)
+        || !td_condition_end_source(state, encounter, dice, 0, "condition-concentration-ended", error)
+        || !end_player_concentration(state, encounter, dice, error)) return false;
+    --state->spell_slots[level - 1];
+    dice->bless_cast = source;
+    dice->bless_level = level;
+    int stopped = counterspell(encounter, dice, "Bless", level, error);
+    if (stopped) return stopped > 0;
+    state->bless = source;
+    state->concentration = TD_BLESS;
+    state->concentration_until = source.expires;
+    snprintf(dice->result->message, sizeof dice->result->message,
+             "You cast Bless on %d %s. Add 1d4 to attacks and saving throws while you concentrate.",
+             count, count == 1 ? "creature" : "creatures");
+    return true;
+}
+
 static bool cast_invisibility(sqlite3 *db, TdPlayState *state, TdEncounter *encounter,
                               TdPlayDice *dice, TdError *error)
 {
@@ -3535,6 +3615,10 @@ static bool player_cast(sqlite3 *db, TdPlayState *state, TdEncounter *encounter,
     // the opening edge until their first attack. Failed commands roll back.
     dice->unseen_cast = td_active_concentration(state) == TD_INVISIBILITY;
     if (dice->unseen_cast && !target_spell(request)) td_end_concentration(state);
+    if (!strncmp(request, "bless", 5) && (!request[5] || request[5] == ' ' || request[5] == '@')) {
+        *ends_turn = true;
+        return cast_bless(db, state, encounter, dice, error);
+    }
     if (!strncmp(request, "minor-illusion ", sizeof "minor-illusion"))
         return cast_minor_illusion(db, state, encounter, dice, error);
     if (!strcmp(request, "invisibility") || !strcmp(request, "invisibility self")
@@ -4339,6 +4423,7 @@ static bool finish_action(sqlite3 *db, TdPlayState *state, TdEncounter *encounte
             || ((f->active || !strcmp(f->npc.location_id, state->location_id))
                 && !td_scout_sync(db, &f->npc, f->x, f->y, !encounter->count, error))) return false;
     }
+    if (state->concentration == TD_BLESS && !encounter->count) td_end_concentration(state);
     if (state->concentration == TD_HELD_SPELL && (!encounter->count || !encounter->ready[0]))
         td_end_concentration(state);
     if (td_readied_spell(encounter->ready) && td_active_concentration(state) != TD_HELD_SPELL) {

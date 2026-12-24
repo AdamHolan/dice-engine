@@ -1,11 +1,17 @@
 """Verify clustered direct saves and a spent or expired failed-save rider."""
 
+import os
 from pathlib import Path
 import sqlite3
+import sys
 import tempfile
+from unittest.mock import patch
+
+import smoke
 
 from clouds import position
-from conditions import actor_view
+from conditions import actor_view, guiding_cancels_disadvantage, guiding_consumed_on_miss, guiding_opportunity_attack
+from effect_identity import durable
 from healing import spell_result
 from scorching_ray import setup_targets
 from smoke import run
@@ -248,6 +254,120 @@ def mockery_spent_on_opportunity_attack(save):
     assert roll_sides(melee) == [20] and condition_events(melee) == []
 
 
+def modifier_state(save):
+    with sqlite3.connect(save) as db:
+        conditions = db.execute("SELECT * FROM encounter_condition ORDER BY source,target,kind").fetchall()
+    return durable(save), conditions
+
+
+def opposing_modifiers(save, reaction=False):
+    start_caster(save, 5)
+    run("npc-add", save, "mage", "Mage", "Willowbank", "archmage", "99", "1", "0")
+    run("npc-add", save, "bard", "Bard", "Willowbank", "archmage", "99", "1", "0")
+    run("npc-side", save, "bard", "party")
+    run("npc-add", save, "oak", "Oak Guard", "Willowbank", "guard")
+    if reaction:
+        spell_result(save, "fight", "fight", "mage,bard,oak", 9, 19, 15, 1)
+    else:
+        run("npc-add", save, "other", "Other", "Willowbank", "archmage", "99", "0", "0")
+        spell_result(save, "fight", "fight", "mage,other,bard,oak", 9, 19, 16, 13, 1)
+        position(save, "other", 11, 4)
+    position(save, "mage", 9, 4)
+    position(save, "bard", 9, 7)
+    position(save, "oak", 4, 4)
+    if reaction:
+        spell_result(save, "mark", "npc-cast", "guiding-bolt player:worker", 19, 1, 1, 1, 1)
+        spell_result(save, "mock", "npc-cast", "vicious-mockery npc:oak", 1, 1, 1, 1, 1)
+    else:
+        for caster in ("mage", "other"):
+            spell_result(save, caster, "npc-cast", "vicious-mockery player:worker", 1, 1, 1, 1, 1)
+        spell_result(save, "mark", "npc-cast", "guiding-bolt npc:oak", 19, 1, 1, 1, 1)
+
+
+def consumed(result):
+    events = result["details"]["condition_events"]
+    assert all(e["type"] == "condition-consumed" for e in events)
+    return [(e["condition"], e["source"], e["target"]) for e in events]
+
+
+def cancelled_attack(save):
+    opposing_modifiers(save)
+    before = modifier_state(save)
+    assert len(before[1]) == 3
+    assert "beyond melee reach" in play(save, "far", "attack", "mage", fail=True)
+    assert modifier_state(save) == before
+    # Selection and consumption have happened by the time the damage die fails.
+    assert "Missing a manual d6" in play(save, "swing", "attack", "oak", "--dice", "18", fail=True)
+    assert modifier_state(save) == before
+    result = spell_result(save, "swing", "attack", "oak", 1)
+    assert roll_sides(result) == [20] and "misses" in result["message"]
+    assert consumed(result) == [("mocked", "mage", "worker"), ("mocked", "other", "worker"),
+                                ("guiding-bolt", "bard", "oak")]
+    after = modifier_state(save)
+    assert not after[1]
+    assert spell_result(save, "swing", "attack", "oak", 1) == {**result, "replayed": True}
+    assert "already belongs to a different action" in play(save, "swing", "attack", "oak", "--dice", "2", fail=True)
+    assert modifier_state(save) == after
+
+
+def empty_square_spends_only_attacker(save):
+    opposing_modifiers(save)
+    result = spell_result(save, "guess", "attack", "2,4", 19, 1)
+    assert roll_sides(result) == [20, 20] and not result["details"]["guess"]["hit"]
+    assert consumed(result) == [("mocked", "mage", "worker"), ("mocked", "other", "worker")]
+    assert len(modifier_state(save)[1]) == 1 and actor_view(save, "oak")["guiding_marked"]
+
+
+def first_beam_spends_modifiers(save):
+    opposing_modifiers(save)
+    # The adjacent guard also imposes ranged disadvantage. Guiding Bolt
+    # cancels all disadvantage on the first beam. The second takes the lower die.
+    result = spell_result(save, "blast", "cast", "eldritch-blast oak", 1, 19, 2)
+    assert roll_sides(result) == [20, 20, 20]
+    assert [hit["natural"] for hit in result["details"]["spell_attacks"]["attacks"]] == [1, 2]
+    assert len(consumed(result)) == 3
+    owners = [edge for edge in result["details"]["event_ownership"]
+              if edge["child"]["collection"] == "condition_events"]
+    assert owners == [{"parent": {"collection": "spell_attack_targets", "index": 0},
+                       "child": {"collection": "condition_events", "index": i}} for i in range(3)]
+
+
+def cancelled_opportunity(save):
+    opposing_modifiers(save, reaction=True)
+    # The reacting guard is the attacker during the marked player's turn.
+    before = modifier_state(save)
+    assert "Missing a manual" in play(save, "leave", "step", "1,4", "--dice", "18", fail=True)
+    assert modifier_state(save) == before
+    result = spell_result(save, "leave", "step", "1,4", 1)
+    assert "Oak Guard opportunity attack misses" in result["message"] and roll_sides(result) == [20]
+    assert consumed(result) == [("mocked", "bard", "oak"), ("guiding-bolt", "mage", "worker")]
+    after = modifier_state(save)
+    assert not after[1] and not actor_view(save, "oak")["reaction_available"]
+    assert spell_result(save, "leave", "step", "1,4", 1) == {**result, "replayed": True}
+    assert modifier_state(save) == after
+
+
+def check_modifiers(root, baseline):
+    cases = (cancelled_attack, empty_square_spends_only_attacker, first_beam_spends_modifiers, cancelled_opportunity)
+    for mode in ("classic", "default"):
+        with patch.dict(os.environ):
+            if mode == "classic":
+                os.environ["TREEDALE_TURN_MODE"] = "classic"
+            else:
+                os.environ.pop("TREEDALE_TURN_MODE", None)
+            tests = cases
+            if baseline and mode == "classic":
+                tests += (guiding_consumed_on_miss, guiding_cancels_disadvantage, guiding_opportunity_attack)
+            for test in tests:
+                save = root / f"{mode}-{test.__name__}.sqlite"
+                test(save)
+                if baseline:
+                    prior = root / f"prior-{save.name}"
+                    with patch.object(smoke, "BIN", baseline):
+                        test(prior)
+                    assert modifier_state(save) == modifier_state(prior), (mode, test.__name__)
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="treedale-direct-save-riders-") as directory:
         root = Path(directory)
@@ -256,4 +376,5 @@ if __name__ == "__main__":
         acid_splash_determinism(root)
         mockery_expires(root / "mockery-expires.sqlite")
         mockery_spent_on_opportunity_attack(root / "mockery-opportunity.sqlite")
-    print("Acid Splash clustered saves and Vicious Mockery spend, expiry, and reaction passed.")
+        check_modifiers(root, Path(sys.argv[2]).resolve() if len(sys.argv) == 3 else None)
+    print("Acid Splash, Mockery, Guiding Bolt cancellation, expiry, rollback and reactions passed.")

@@ -18,6 +18,8 @@ from potions import grant, potions
 import smoke
 from scorching_ray import setup_targets
 from spell_slots import look, start_caster
+from tentacle_revision import check_tentacle_revision, edit_tentacles
+from trigger_pools import check_trigger_pools
 from willowbank import play
 
 
@@ -839,6 +841,7 @@ def definition_only(folder):
 
     with patch.object(smoke, "BIN", moonbeam_build / "treedale"):
         old_area = spell_result(active, "old-moonbeam-entry", "step", "8,5", 20, 6, 7, 20)
+        assert all(e["origin_cast_id"] == "moonbeam-cast" for e in old_area["details"]["rule_events"])
         assert [roll["sides"] for roll in old_area["rolls"]] == [20, 10, 10, 20], old_area["rolls"]
         assert old_area["details"]["hp_delta"] == -6 and old_area["details"]["spell_slot_deltas"] == [0] * 9
         replay = spell_result(active, "old-moonbeam-entry", "step", "8,5", 20, 6, 7, 20)
@@ -854,6 +857,7 @@ def definition_only(folder):
             assert db.execute("SELECT save_success_numerator,save_success_denominator,roll_pool_guard FROM moonbeam") \
                 .fetchone() == (0, 1, 2)
         new_entry = spell_result(new_area, "new-moonbeam-entry", "step", "8,5", 20)
+        assert new_entry["details"]["rule_events"][-1]["origin_cast_id"] == "new-moonbeam-cast"
         assert [roll["sides"] for roll in new_entry["rolls"]] == [20], new_entry["rolls"]
         assert new_entry["details"]["hp_delta"] == 0
     fireball["area"] = {"shape": "cone", "reach_feet": 15, "range_feet": 0}
@@ -863,6 +867,7 @@ def definition_only(folder):
     flame_strike["second_pool"] = {"count": 3, "sides": 4, "per_slot": 0, "bonus": 2}
     insect_plague["second_pool"] = {"count": 2, "sides": 4, "per_slot": 0, "bonus": 1}
     insect_plague["second_damage_type"] = "fire"
+    edit_tentacles(document)
     area_saved = folder / "fireball-data-only.sqlite"
     # Change just the ability's compiled pool. The Fighter level still adds 2.
     wind = next(rule for rule in document["definitions"] if rule["id"] == "second-wind")
@@ -876,6 +881,7 @@ def definition_only(folder):
         subprocess.run(["make", "-s", "-j4", "-C", NATIVE, f"BUILD={build}", f"RULE_DEFINITIONS={source}"], check=True)
 
     rebuild()
+    check_tentacle_revision(folder, build / "treedale")
 
     default_bin = smoke.BIN
     smoke.BIN = build / "treedale"
@@ -972,6 +978,10 @@ def definition_only(folder):
         rebuild()
         edited_active = spell_result(active_area_saved, "edited-trigger", "enemy-turn", "", 20, 1, 1, 1, 1, 1, 1)
         old_damage, = edited_active["details"]["hazard_events"]
+        assert old_damage["origin_cast_id"] == "plague-area"
+        assert all(e["origin_cast_id"] == "plague-area" for e in edited_active["details"]["rule_events"])
+        replay = spell_result(active_area_saved, "edited-trigger", "enemy-turn", "", 20, 1, 1, 1, 1, 1, 1)
+        assert replay == {**edited_active, "replayed": True}
         assert old_damage["saved"] and old_damage["rolled_damage"] == 4 and old_damage["damage"] == 3, old_damage
         another_attack_blocks_healing(folder / "chill-wounds.sqlite")
         another_attack_applies_guiding_mark(folder / "guided-ray.sqlite")
@@ -988,6 +998,7 @@ if __name__ == "__main__":
             compare_baseline(folder, Path(sys.argv[-1]).resolve())
         else:
             validation(folder)
+            check_trigger_pools(folder)
             attack(folder / "attack.sqlite")
             slotless_counterspell(folder / "counterspell.sqlite")
             shocking_condition_receipt(folder / "shock.sqlite")

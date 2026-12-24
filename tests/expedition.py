@@ -187,6 +187,6 @@ with tempfile.TemporaryDirectory() as tmp:
     assert act('old-road','move','North Track')['elapsed']==60
     run('dm',save,'expedition',fail=True)
     with sqlite3.connect(save) as db:
-        assert db.execute('PRAGMA user_version').fetchone()==(81,)
+        assert db.execute('PRAGMA user_version').fetchone()==(82,)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
     print('Expedition clocks, private checks, finite draws, resupply, route timing and rollback passed.')

@@ -221,7 +221,7 @@ def migration(s):
     assert replay["replayed"] and replay["details"] == before["details"]
     assert len(list(s.parent.glob(s.name+".v59-backup.*"))) == 1
     with sqlite3.connect(s) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
     run("actor-build",s,"newcomer",BUILD)
     act(s,"pass","end-turn")

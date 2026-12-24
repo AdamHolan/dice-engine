@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory() as folder:
         db.executescript('DROP TRIGGER scout_depart; DROP TABLE scout_position; PRAGMA user_version=68;')
     assert scene(s)['area']=='covered-walk'
     with sqlite3.connect(s) as db:
-        assert db.execute('PRAGMA user_version').fetchone()==(81,)
+        assert db.execute('PRAGMA user_version').fetchone()==(82,)
     play(s,'clear','shift-prop','timber 9,5','--dice','18')
     play(s,'abort','scout',imp+' side-channel','--dice','1',fail=True)
     assert observe(imp)==observe('player') and 'following' in look(s)['familiar']

@@ -6,6 +6,8 @@
 
 #include "condition-spells.inc"
 
+typedef enum { NO_ATTACK_MODIFIER, ATTACK_BY_SUBJECT, ATTACK_AGAINST_SUBJECT } AttackRole;
+
 typedef struct {
     const char *name, *application_note;
     TdAbility ability;
@@ -15,8 +17,8 @@ typedef struct {
     bool suppresses_reactions;
     bool blocks_healing;
     bool applies_to_dying;
-    bool next_attack_advantage;
-    bool next_attack_disadvantage;
+    AttackRole next_attack;
+    TdEdge attack_edge;
     bool frightens;
     bool incapacitates;
     TdConcentration concentration;
@@ -29,7 +31,7 @@ typedef struct {
 
 static const TdConditionRule condition_rules[] = {
     [TD_MOCKED] = {.name = "mocked", .expires_at_turn_end = true, .expires_on_target_turn = true,
-                   .next_attack_disadvantage = true,
+                   .next_attack = ATTACK_BY_SUBJECT, .attack_edge = TD_DISADVANTAGE,
                    .application_note = " The target has disadvantage on its next attack before the end of its next turn."},
     [TD_PARALYZED] = {.name = "paralyzed", .suppresses_reactions = true,
                       .concentration = TD_HOLD_PERSON, .duration = HOLD_PERSON_DURATION},
@@ -38,7 +40,8 @@ static const TdConditionRule condition_rules[] = {
                               .concentration = TD_HOLD_MONSTER, .duration = HOLD_MONSTER_DURATION},
     [TD_FROST_SLOWED] = {.name = "ray-of-frost", .application_note = " Speed drops by 10 feet until the caster's next turn."},
     [TD_GUIDING_MARK] = {.name = "guiding-bolt", .application_note = " The next attack against this target has advantage.",
-                         .expires_at_turn_end = true, .next_attack_advantage = true},
+                         .expires_at_turn_end = true, .next_attack = ATTACK_AGAINST_SUBJECT,
+                         .attack_edge = TD_ADVANTAGE},
     [TD_SHOCKED] = {.name = "shocked", .application_note = " The target cannot take reactions until its next turn.",
                     .expires_on_target_turn = true, .suppresses_reactions = true},
     [TD_CHILL_TOUCH] = {.name = "chill-touch", .blocks_healing = true, .applies_to_dying = true,
@@ -802,17 +805,162 @@ bool td_conditions_begin_turn(TdPlayState *state, TdEncounter *encounter, TdPlay
     return expire_by_turn(state, encounter, dice, false, error);
 }
 
-bool td_consume_attack_disadvantage(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
-                                    int attacker, bool *disadvantage, TdError *error)
+/* Group order fixes the dice order regardless of the order of the sources. */
+static const struct { int sign, sides; } modifier_rules[TD_MODIFIER_GROUP_LIMIT] = {
+    [TD_MODIFIER_BLESS] = {1, 4},
+    [TD_MODIFIER_BANE] = {-1, 4},
+    [TD_MODIFIER_RESISTANCE] = {1, 4},
+};
+
+static TdModifierDie modifier_die(const TdModifierSource *source)
+{
+    return (TdModifierDie){
+        .origin = source->origin, .caster = source->caster, .group = source->group,
+        .sign = modifier_rules[source->group].sign, .sides = modifier_rules[source->group].sides,
+        .applied_at = source->applied_at, .expires = source->expires,
+    };
+}
+
+static bool modifier_actor_valid(const TdActorRef *actor)
+{
+    return (actor->kind == TD_PLAYER_ACTOR || actor->kind == TD_NPC_ACTOR)
+        && memchr(actor->id, '\0', sizeof actor->id) && td_valid_id(actor->id);
+}
+
+static bool same_actor(const TdActorRef *a, const TdActorRef *b)
+{
+    return a->kind == b->kind && !strcmp(a->id, b->id);
+}
+
+static bool modifier_active(const TdModifierSource *source, int seconds)
+{
+    return source->applied_at <= seconds && seconds < source->expires;
+}
+
+bool td_validate_modifier_sources(const TdModifierSource *sources, size_t count, int seconds, TdError *error)
+{
+    if (count > TD_FIGHTERS_MAX || (count && !sources) || seconds < 0)
+        return td_fail(error, "Invalid roll modifier sources.");
+    /* Validate even suppressed rows before returning any dice. All groups
+       require concentration, so a caster can own only one live source. */
+    for (size_t i = 0; i < count; ++i) {
+        const TdModifierSource *source = &sources[i];
+        if (!memchr(source->origin.id, '\0', sizeof source->origin.id) || !td_valid_id(source->origin.id)
+            || !modifier_actor_valid(&source->caster)
+            || source->group <= TD_MODIFIER_NONE || source->group >= TD_MODIFIER_GROUP_LIMIT
+            || source->applied_at < 0 || source->expires <= source->applied_at
+            || (source->group == TD_MODIFIER_RESISTANCE && source->recipient_count != 1)
+            || !source->recipient_count || source->recipient_count > TD_FIGHTERS_MAX)
+            return td_fail(error, "Invalid roll modifier source.");
+        bool active = modifier_active(source, seconds);
+        for (size_t j = 0; j < i; ++j) {
+            if (!strcmp(source->origin.id, sources[j].origin.id))
+                return td_fail(error, "Duplicate roll modifier origin.");
+            if (active && modifier_active(&sources[j], seconds)
+                && same_actor(&source->caster, &sources[j].caster))
+                return td_fail(error, "Overlapping concentration sources for one caster.");
+        }
+        for (size_t j = 0; j < source->recipient_count; ++j) {
+            const TdActorRef *recipient = &source->recipients[j];
+            if (!modifier_actor_valid(recipient)) return td_fail(error, "Invalid roll modifier recipient.");
+            for (size_t k = 0; k < j; ++k)
+                if (same_actor(recipient, &source->recipients[k]))
+                    return td_fail(error, "Duplicate roll modifier recipient.");
+        }
+    }
+    return true;
+}
+
+bool td_roll_modifier_check(const TdRollQuery *query, const TdModifierSource *sources, size_t count,
+                            TdRollModifierCheck *check, TdError *error)
+{
+    if (!check) return td_fail(error, "Missing roll modifier result.");
+    *check = (TdRollModifierCheck){0};
+    if (!query || !modifier_actor_valid(&query->roller) || query->seconds < 0
+        || query->domain < TD_ROLL_ATTACK || query->domain > TD_ROLL_HEALING)
+        return td_fail(error, "Invalid roll modifier query.");
+
+    if (!td_validate_modifier_sources(sources, count, query->seconds, error)) return false;
+    if (!query->will_roll || (query->domain != TD_ROLL_ATTACK && query->domain != TD_ROLL_SAVE)) return true;
+
+    const TdModifierSource *selected[TD_MODIFIER_GROUP_LIMIT] = {0};
+    for (size_t i = 0; i < count; ++i) {
+        const TdModifierSource *source = &sources[i];
+        if (!modifier_active(source, query->seconds)) continue;
+        bool applies = false;
+        for (size_t j = 0; j < source->recipient_count; ++j)
+            applies |= same_actor(&source->recipients[j], &query->roller);
+        if (!applies) continue;
+        if (source->group == TD_MODIFIER_RESISTANCE) {
+            /* Distinct owners remain choices, never automatic contributions.
+               Stable cast order survives compaction of the source array. */
+            if (query->domain == TD_ROLL_SAVE && query->roller.kind == TD_PLAYER_ACTOR) {
+                size_t at = check->option_count++;
+                while (at && strcmp(source->origin.id, check->options[at - 1].origin.id) < 0) {
+                    check->options[at] = check->options[at - 1];
+                    --at;
+                }
+                check->options[at] = modifier_die(source);
+            }
+            continue;
+        }
+        const TdModifierSource *prior = selected[source->group];
+        if (!prior || source->applied_at > prior->applied_at
+            || (source->applied_at == prior->applied_at && strcmp(source->origin.id, prior->origin.id) < 0))
+            selected[source->group] = source;
+    }
+    for (size_t i = TD_MODIFIER_BLESS; i < TD_MODIFIER_GROUP_LIMIT; ++i) {
+        const TdModifierSource *source = selected[i];
+        if (!source) continue;
+        check->dice[check->count++] = modifier_die(source);
+    }
+    return true;
+}
+
+static void select_attack_modifiers(const TdEncounter *encounter, int seat, AttackRole role,
+                                    TdAttackModifierCheck *check)
 {
     for (size_t i = 0; i < TD_CONDITION_LIMIT; ++i) {
-        TdTimedCondition *condition = &encounter->conditions[i];
-        if (!condition->kind || condition->target != attacker
-            || !condition_rules[condition->kind].next_attack_disadvantage) continue;
-        *disadvantage = true;
+        const TdTimedCondition *condition = &encounter->conditions[i];
+        if (!condition->kind || condition->target != seat) continue;
+        const TdConditionRule *rule = &condition_rules[condition->kind];
+        if (rule->next_attack != role) continue;
+        check->advantage |= rule->attack_edge == TD_ADVANTAGE;
+        check->disadvantage |= rule->attack_edge == TD_DISADVANTAGE;
+        check->slots[check->count++] = i;
+    }
+}
+
+void td_attack_modifier_check(const TdEncounter *encounter, int attacker, int target,
+                              TdAttackModifierCheck *check)
+{
+    *check = (TdAttackModifierCheck){0};
+    /* Each condition has one role. Keep every source in receipt order,
+       even if several grant the same edge or the two sides cancel. */
+    select_attack_modifiers(encounter, attacker, ATTACK_BY_SUBJECT, check);
+    if (target >= 0) select_attack_modifiers(encounter, target, ATTACK_AGAINST_SUBJECT, check);
+}
+
+static bool apply_attack_modifiers(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
+                                   int attacker, int target, bool advantage, bool disadvantage,
+                                   TdEdge *edge, TdError *error)
+{
+    TdAttackModifierCheck check;
+    td_attack_modifier_check(encounter, attacker, target, &check);
+    advantage |= check.advantage;
+    disadvantage |= check.disadvantage;
+    *edge = advantage == disadvantage ? TD_NORMAL : disadvantage ? TD_DISADVANTAGE : TD_ADVANTAGE;
+    for (size_t i = 0; i < check.count; ++i) {
+        TdTimedCondition *condition = &encounter->conditions[check.slots[i]];
         if (!end_condition(state, encounter, dice, condition, "condition-consumed", error)) return false;
     }
     return true;
+}
+
+bool td_noncreature_attack_edge(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
+                                int attacker, bool disadvantage, TdEdge *edge, TdError *error)
+{
+    return apply_attack_modifiers(state, encounter, dice, attacker, -1, false, disadvantage, edge, error);
 }
 
 bool td_condition_attack_edge(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice, int attacker, int target,
@@ -831,7 +979,6 @@ bool td_condition_attack_edge(TdPlayState *state, TdEncounter *encounter, TdPlay
         dice->protect = false;
     }
     td_reveal(encounter, attacker);
-    if (!td_consume_attack_disadvantage(state, encounter, dice, attacker, &disadvantage, error)) return false;
     TdDiseaseKind attacker_disease = td_contagion_disease(encounter, attacker);
     TdDiseaseKind target_disease = td_contagion_disease(encounter, target);
     disadvantage |= td_contagion_poisoned(encounter, attacker)
@@ -855,18 +1002,12 @@ bool td_condition_attack_edge(TdPlayState *state, TdEncounter *encounter, TdPlay
     disadvantage |= a->prone || (b->prone && !adjacent);
     disadvantage |= !td_actor_visible(encounter, a, b);
     advantage |= !td_actor_visible(encounter, b, a);
-    for (size_t i = 0; i < TD_CONDITION_LIMIT; ++i) {
-        TdTimedCondition *condition = &encounter->conditions[i];
-        if (!condition->kind || condition->target != target || !condition_rules[condition->kind].next_attack_advantage)
-            continue;
-        advantage = true;
-        if (!end_condition(state, encounter, dice, condition, "condition-consumed", error)) return false;
-    }
+    if (!apply_attack_modifiers(state, encounter, dice, attacker, target, advantage, disadvantage, edge, error))
+        return false;
     // The attack uses its starting visibility. Subsequent attacks see the reveal,
     // including after a miss or an opportunity attack on another actor's turn.
     if (attacker) encounter->fighters[attacker].npc.invisible = false;
     if (!attacker && td_active_concentration(state) == TD_INVISIBILITY) td_end_concentration(state);
-    *edge = advantage == disadvantage ? TD_NORMAL : disadvantage ? TD_DISADVANTAGE : TD_ADVANTAGE;
     return true;
 }
 
@@ -956,7 +1097,8 @@ static bool condition_save(const TdPlayState *state, const TdEncounter *encounte
     const TdRuleProgram *rule = condition_lifecycle_rule(condition->kind);
     TdAbility ability = rule && rule->repeat_turn_end ? rule->condition_ability : condition_rules[condition->kind].ability;
     int modifier = td_fighter_save_modifier(state, encounter, condition->target, ability);
-    return td_resolve_save(dice, modifier, condition->dc, edge, total, saved, error);
+    return td_combat_save(state, encounter, condition->target, dice,
+        modifier, condition->dc, edge, total, saved, error);
 }
 
 static bool petrify(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
@@ -1092,7 +1234,8 @@ bool td_condition_damage(TdPlayState *state, TdEncounter *encounter, TdPlayDice 
     int total;
     bool saved;
     int modifier = td_fighter_save_modifier(state, encounter, seat, TD_CON);
-    if (!td_resolve_save(dice, modifier, dc, TD_NORMAL, &total, &saved, error)) return false;
+    if (!td_combat_save(state, encounter, seat, dice,
+        modifier, dc, TD_NORMAL, &total, &saved, error)) return false;
     size_t used = strlen(dice->reactions);
     snprintf(dice->reactions + used, sizeof dice->reactions - used, " %s's concentration %s (%d vs DC %d).",
              encounter->fighters[seat].npc.name, saved ? "holds" : "breaks", total, dc);

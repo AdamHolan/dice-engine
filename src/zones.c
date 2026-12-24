@@ -34,6 +34,18 @@ bool td_gust_active(const TdPlayState *state)
     return td_active_concentration(state) == TD_GUST_OF_WIND && (state->zone.dx || state->zone.dy);
 }
 
+bool td_cast_origin_load(sqlite3_stmt *row, int column, TdCastOrigin *origin)
+{
+    if (sqlite3_column_type(row, column) == SQLITE_NULL) {
+        origin->id[0] = '\0';
+        return true;
+    }
+    const char *id = td_column_text(row, column);
+    if (!td_valid_id(id) || (size_t)sqlite3_column_bytes(row, column) != strlen(id)) return false;
+    strcpy(origin->id, id);
+    return true;
+}
+
 bool td_zone_load(sqlite3 *db, TdPlayState *state, TdError *error)
 {
     TdZone *zone = &state->zone;
@@ -41,7 +53,7 @@ bool td_zone_load(sqlite3 *db, TdPlayState *state, TdError *error)
     sqlite3_stmt *statement = NULL;
     bool gust = state->concentration == TD_GUST_OF_WIND;
     const char *sql = gust ? "SELECT dx,dy,level FROM gust_of_wind WHERE owner=1"
-                          : "SELECT x,y,level,location,save_success_numerator,save_success_denominator,roll_pool_guard"
+                          : "SELECT x,y,level,location,save_success_numerator,save_success_denominator,roll_pool_guard,origin_cast_id"
                             " FROM moonbeam WHERE owner=1";
     if (!td_prepare(db, &statement, sql, error)) return false;
     int status = sqlite3_step(statement);
@@ -57,6 +69,10 @@ bool td_zone_load(sqlite3 *db, TdPlayState *state, TdError *error)
             zone->save_success_numerator = sqlite3_column_int(statement, 4);
             zone->save_success_denominator = sqlite3_column_int(statement, 5);
             zone->roll_pool_guard = sqlite3_column_int(statement, 6);
+            if (!td_cast_origin_load(statement, 7, &zone->origin)) {
+                sqlite3_finalize(statement);
+                return td_fail(error, "Invalid saved Moonbeam cast ID.");
+            }
         }
     }
     bool ok = status == SQLITE_ROW || status == SQLITE_DONE
@@ -85,11 +101,11 @@ bool td_zone_save(sqlite3 *db, const TdPlayState *state, TdError *error)
     if (!save_gust(db, state, error)) return false;
     if (!td_zone_active(state)) return td_execute(db, "DELETE FROM moonbeam WHERE owner=1", error);
     sqlite3_stmt *statement = NULL;
-    const char *sql = "INSERT INTO moonbeam(owner,location,x,y,level,save_success_numerator,save_success_denominator,roll_pool_guard)"
-        " VALUES(1,?1,?2,?3,?4,?5,?6,?7)"
+    const char *sql = "INSERT INTO moonbeam(owner,location,x,y,level,save_success_numerator,save_success_denominator,roll_pool_guard,origin_cast_id)"
+        " VALUES(1,?1,?2,?3,?4,?5,?6,?7,?8)"
         " ON CONFLICT(owner) DO UPDATE SET location=excluded.location,x=excluded.x,y=excluded.y,level=excluded.level,"
         "save_success_numerator=excluded.save_success_numerator,save_success_denominator=excluded.save_success_denominator,"
-        "roll_pool_guard=excluded.roll_pool_guard";
+        "roll_pool_guard=excluded.roll_pool_guard,origin_cast_id=excluded.origin_cast_id";
     if (!td_prepare(db, &statement, sql, error)) return false;
     td_bind_text(statement, 1, state->zone.location);
     sqlite3_bind_int(statement, 2, state->zone.x);
@@ -98,6 +114,7 @@ bool td_zone_save(sqlite3 *db, const TdPlayState *state, TdError *error)
     sqlite3_bind_int(statement, 5, state->zone.save_success_numerator);
     sqlite3_bind_int(statement, 6, state->zone.save_success_denominator);
     sqlite3_bind_int(statement, 7, state->zone.roll_pool_guard);
+    td_bind_text(statement, 8, state->zone.origin.id[0] ? state->zone.origin.id : NULL);
     bool ok = td_step_done(db, statement, error);
     sqlite3_finalize(statement);
     return ok;

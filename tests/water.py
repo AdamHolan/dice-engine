@@ -168,6 +168,6 @@ with tempfile.TemporaryDirectory() as tmp:
     assert json.loads(run('dm',old,'look','water'))['channels']==[]
     run('play',old,'normal','guest','move','North Track')
     with sqlite3.connect(old) as db:
-        assert db.execute('PRAGMA user_version').fetchone()==(81,)
+        assert db.execute('PRAGMA user_version').fetchone()==(82,)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
     print('Two channels, load, party changes, interrupted travel, migration and isolated returns passed.')

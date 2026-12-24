@@ -107,7 +107,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert not used(s) and look(s)['concentration'] == 'Hex'
     assert 'wrath_ready' not in look(s)
     with sqlite3.connect(s) as db:
-        assert db.execute('PRAGMA user_version').fetchone() == (81,)
+        assert db.execute('PRAGMA user_version').fetchone() == (82,)
     print('Live v64 encounter migration passed')
 
     s = start('melee')

@@ -22,7 +22,7 @@ def pack_and_upgrade(save, folder):
         db.execute("PRAGMA user_version=14")
     assert "Carrying 7.04 / 150.00 lb" in run("load", save)
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
         assert db.execute("SELECT tracking FROM ammo_rules").fetchone() == (1,)
     backup, = folder.glob(save.name + ".v14-backup.*")

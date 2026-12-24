@@ -124,7 +124,7 @@ def migrates_active_spell(save):
     tick = spell_result(save, "repeat", "enemy-melee", "", 20, 1, 1, *([2] * 9))["details"]
     assert tick["delayed_damage"] == [psychic("worker", "mage", 18, 18)]
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
 
 
 if __name__ == "__main__":

@@ -127,7 +127,7 @@ with tempfile.TemporaryDirectory() as folder:
     play(s,'upgrade','wait','1')
     assert look(s)['temporary_hp'] == 10
     with sqlite3.connect(s) as db:
-        assert db.execute('PRAGMA user_version').fetchone() == (81,)
+        assert db.execute('PRAGMA user_version').fetchone() == (82,)
         db.execute('UPDATE play_state SET concentration_kind=32')
         db.rollback()
     print('Invisibility expiry and retained old profile passed')

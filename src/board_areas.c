@@ -286,8 +286,8 @@ bool td_areas_load(sqlite3 *db, const TdPlayState *state, TdEncounter *encounter
                       "rule_step_3_op,rule_step_3_guard,rule_step_4_op,rule_step_4_guard,rule_step_5_op,rule_step_5_guard,"
                       "rule_pool_base_level,rule_pool_count,rule_pool_sides,rule_pool_bonus,rule_pool_per_slot,"
                       "rule_second_pool_count,rule_second_pool_sides,rule_second_pool_bonus,rule_second_pool_per_slot,rule_second_damage_type"
-                      " FROM encounter_cloud WHERE encounter_id=1"
-                      " UNION ALL SELECT slot,source,kind,x,y,level,expires,dc,entries,held,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 FROM encounter_hazard WHERE encounter_id=1";
+                      ",origin_cast_id FROM encounter_cloud WHERE encounter_id=1"
+                      " UNION ALL SELECT slot,source,kind,x,y,level,expires,dc,entries,held,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,NULL FROM encounter_hazard WHERE encounter_id=1";
     if (!td_prepare(db, &row, sql, error)) return false;
     int status;
     while ((status = sqlite3_step(row)) == SQLITE_ROW) {
@@ -320,6 +320,11 @@ bool td_areas_load(sqlite3 *db, const TdPlayState *state, TdEncounter *encounter
         encounter->areas[slot].rule_second_pool_bonus = sqlite3_column_int(row, 39);
         encounter->areas[slot].rule_second_pool_per_slot = sqlite3_column_int(row, 40);
         encounter->areas[slot].rule_second_damage_type = sqlite3_column_int(row, 41);
+        if (!td_cast_origin_load(row, 42, &encounter->areas[slot].origin)
+            || (encounter->areas[slot].origin.id[0] && (source || kind != TD_INSECT_PLAGUE))) {
+            sqlite3_finalize(row);
+            return td_fail(error, "Invalid saved area cast ID.");
+        }
         const TdZoneRule *profile = rule_for(kind);
         const TdRuleProgram *trigger = profile
             ? td_rule_find(TD_RULE_AREA_TRIGGER_SPELL, profile->slug) : NULL;
@@ -377,6 +382,10 @@ static bool save_areas(sqlite3 *db, const TdEncounter *encounter, int first, int
                               area->rule_second_pool_bonus, area->rule_second_pool_per_slot,
                               area->rule_second_damage_type};
         int count = sqlite3_bind_parameter_count(row);
+        if (slot < TD_FIGHTERS_MAX) {
+            td_bind_text(row, count, area->origin.id[0] ? area->origin.id : NULL);
+            --count;
+        }
         for (int i = 0; i < count; ++i) sqlite3_bind_int(row, i + 1, values[i]);
         ok = td_step_done(db, row, error);
         sqlite3_reset(row);
@@ -390,7 +399,7 @@ bool td_areas_save(sqlite3 *db, const TdEncounter *encounter, TdError *error)
     return td_execute(db, "DELETE FROM encounter_cloud WHERE encounter_id=1;"
                           "DELETE FROM encounter_hazard WHERE encounter_id=1;", error)
         && save_areas(db, encounter, 0, encounter->count,
-                      "INSERT INTO encounter_cloud VALUES(1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28,?29,?30,?31,?32,?33,?34,?35,?36,?37,?38,?39,?40,?41,?42)", error)
+                      "INSERT INTO encounter_cloud VALUES(1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28,?29,?30,?31,?32,?33,?34,?35,?36,?37,?38,?39,?40,?41,?42,?43)", error)
         && save_areas(db, encounter, TD_FIGHTERS_MAX, TD_AREA_LIMIT,
                       "INSERT INTO encounter_hazard VALUES(1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)", error);
 }
@@ -411,12 +420,17 @@ static bool record_area(const TdPlayState *state, const TdEncounter *encounter, 
     const char *name_key = spell ? "spell" : "item";
     const char *actor_key = spell ? "caster" : "placer";
     char geometry[80] = "";
+    char origin[TD_ORIGIN_JSON_SIZE];
+    td_cast_origin_json(&area->origin, origin);
     if (rule->wall_length)
         snprintf(geometry, sizeof geometry, ",\"end\":[%d,%d],\"hot_side\":%d", area->end_x, area->end_y, area->hot_side);
     int written = snprintf(events + used, left,
-        "%s{\"type\":\"%s\",\"%s\":\"%s\",\"%s\":\"%s\",\"x\":%d,\"y\":%d,\"slot_level\":%d%s%s}",
-        used ? "," : "", event, name_key, item_slick ? "slick" : rule->slug, actor_key, id, area->x, area->y, area->level, geometry, detail);
-    if (written < 0 || (size_t)written >= left)
+        "%s{\"type\":\"%s\",\"%s\":\"%s\",\"%s\":\"%s\",\"x\":%d,\"y\":%d,\"slot_level\":%d%s%s%s}",
+        used ? "," : "", event, name_key, item_slick ? "slick" : rule->slug, actor_key, id, area->x, area->y,
+        area->level, origin, geometry, detail);
+    if (ground) dice->hazard_extra_bytes += strlen(origin);
+    if (written < 0 || (size_t)written >= left
+        || (ground && used + (size_t)written >= TD_EVENT_BYTES + dice->hazard_extra_bytes))
         return td_fail(error, "Could not record the area event.");
     if (dice->receipt_owner.active
         && !td_receipt_ownership_add(dice, dice->receipt_owner.ref,
@@ -459,6 +473,42 @@ bool td_area_place(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
     return ok;
 }
 
+static const char *fighter_id(const TdPlayState *state, const TdEncounter *encounter, int seat)
+{
+    return seat ? encounter->fighters[seat].npc.id : state->actor.id;
+}
+
+/* Only restraining areas own holds. Burning Web uses the same bits to
+   remember damage triggers. Keep the release on its existing cause event. */
+static bool release_area_holds(const TdPlayState *state, const TdEncounter *encounter, TdPlayDice *dice,
+                               TdAreaEffect *area, unsigned targets, const char *event,
+                               const char *detail, TdError *error)
+{
+    unsigned released = rule_for(area->kind)->restrains ? area->held & targets : 0;
+    if (!released) return record_area(state, encounter, dice, area, event, detail, error);
+
+    area->held &= ~released;
+    char fields[160 + TD_HOLD_RELEASE_BYTES];
+    int written = snprintf(fields, sizeof fields, "%s,\"released_holds\":[", detail);
+    if (written < 0 || (size_t)written >= sizeof fields)
+        return td_fail(error, "Could not record released area holds.");
+    size_t used = (size_t)written;
+    /* The encounter count can already be zero during teardown. */
+    for (int seat = 0; seat < TD_FIGHTERS_MAX; ++seat) {
+        if (!(released & (1u << seat))) continue;
+        released &= ~(1u << seat);
+        written = snprintf(fields + used, sizeof fields - used,
+                           "{\"target\":\"%s\",\"still_restrained\":%s}%c",
+                           fighter_id(state, encounter, seat), td_restrained(encounter, seat) ? "true" : "false",
+                           released ? ',' : ']');
+        if (written < 0 || (size_t)written >= sizeof fields - used)
+            return td_fail(error, "Could not record released area holds.");
+        used += (size_t)written;
+    }
+    dice->hazard_extra_bytes += used - strlen(detail);
+    return record_area(state, encounter, dice, area, event, fields, error);
+}
+
 bool td_area_end(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice, int slot,
                   const char *event, TdError *error)
 {
@@ -468,7 +518,7 @@ bool td_area_end(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice, i
     bool ground = definition->independent || (definition->move_cost > 1 && !definition->obscures)
         || definition->wall_length;
     size_t event_index = ground ? dice->hazard_event_count : dice->cloud_event_count;
-    if (!record_area(state, encounter, dice, area, event, "", error)) return false;
+    if (!release_area_holds(state, encounter, dice, area, area->held, event, "", error)) return false;
     TdReceiptOwnerState previous = td_receipt_owner_enter(dice,
         (TdReceiptRef){ground ? TD_RECEIPT_HAZARD_EVENT : TD_RECEIPT_CLOUD_EVENT, event_index});
     bool ok = area->kind != TD_GREASE_AREA
@@ -487,11 +537,6 @@ bool td_area_restrained(const TdEncounter *encounter, int seat)
     for (int source = 0; source < encounter->count; ++source)
         if (encounter->areas[source].held & bit) return true;
     return false;
-}
-
-static const char *fighter_id(const TdPlayState *state, const TdEncounter *encounter, int seat)
-{
-    return seat ? encounter->fighters[seat].npc.id : state->actor.id;
 }
 
 static TdEdge area_check_edge(const TdPlayState *state, const TdEncounter *encounter, int seat,
@@ -542,11 +587,10 @@ bool td_area_break_free(TdPlayState *state, TdEncounter *encounter, TdPlayDice *
     if (!td_resolve_save(dice, td_fighter_check_modifier(state, encounter, seat, ability), hold->dc,
                          area_check_edge(state, encounter, seat, ability, true), &total, &escaped, error)) return false;
     encounter->action_spent = true;
-    if (escaped) hold->held &= ~bit;
     char detail[160];
     snprintf(detail, sizeof detail, ",\"target\":\"%s\",\"check\":\"%s\",\"total\":%d,\"dc\":%d,\"escaped\":%s",
              fighter_id(state, encounter, seat), ability == TD_DEX ? "dex" : "str", total, hold->dc, escaped ? "true" : "false");
-    if (!record_area(state, encounter, dice, hold, "break-free", detail, error)) return false;
+    if (!release_area_holds(state, encounter, dice, hold, escaped ? bit : 0, "break-free", detail, error)) return false;
     size_t used = strlen(dice->reactions);
     snprintf(dice->reactions + used, sizeof dice->reactions - used, " %s %s %s (%d vs DC %d).",
              seat ? encounter->fighters[seat].npc.name : state->actor.name, escaped ? "breaks free of" : "struggles against",
@@ -567,11 +611,10 @@ bool td_areas_burn_web(TdPlayState *state, TdEncounter *encounter, TdPlayDice *d
         if (caster < 0) caster = source;
         int width = rule_for(area->kind)->square_size;
         area->burned |= 1u << ((y - area->y) * width + x - area->x);
-        area->held &= ~(1u << seat);
         char detail[120];
         snprintf(detail, sizeof detail, ",\"target\":\"%s\",\"square\":[%d,%d]",
                  fighter_id(state, encounter, seat), x, y);
-        if (!record_area(state, encounter, dice, area, "web-burned", detail, error)) return false;
+        if (!release_area_holds(state, encounter, dice, area, 1u << seat, "web-burned", detail, error)) return false;
         cells[y - 1][x - 1] = false;
         bool remains = false;
         for (int row = area->y; row < area->y + width && row <= TD_BOARD_HEIGHT; ++row)
@@ -645,8 +688,9 @@ static bool stinking_cloud_save(TdPlayState *state, TdEncounter *encounter, TdPl
         || (seat && ((target->npc.defenses >> (2 * TD_POISON)) & 3u) == TD_IMMUNITY);
     bool saved = immune;
     int total = 0;
-    if (!immune && !td_resolve_save(dice, td_fighter_save_modifier(state, encounter, seat, TD_CON),
-                                    dc, TD_NORMAL, &total, &saved, error)) return false;
+    if (!immune && !td_combat_save(state, encounter, seat, dice,
+        td_fighter_save_modifier(state, encounter, seat, TD_CON),
+        dc, TD_NORMAL, &total, &saved, error)) return false;
     if (!saved && !encounter->action_spent) {
         encounter->action_spent = true;
         size_t used = strlen(dice->reactions);
@@ -669,6 +713,20 @@ static int roll_area_damage(const TdZoneRule *spell, const TdAreaEffect *area, T
 static int apply_area_damage(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
                              const TdAreaEffect *area, const TdZoneRule *spell, int seat, int amount, TdError *error);
 
+/* Damage may have ended concentration before the save resolves. */
+static bool attach_area_hold(const TdPlayState *state, const TdEncounter *encounter, TdPlayDice *dice,
+                             TdAreaEffect *area, int kind, int seat)
+{
+    unsigned bit = 1u << seat;
+    if (area->kind != kind || (area->held & bit) || !can_hit(state, encounter, seat)) return false;
+    area->held |= bit;
+    size_t used = strlen(dice->reactions);
+    snprintf(dice->reactions + used, sizeof dice->reactions - used, " %s is restrained by %s.",
+             seat ? encounter->fighters[seat].npc.name : state->actor.name,
+             td_concentration_name((TdConcentration)kind));
+    return true;
+}
+
 static bool restrain_save(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice, TdAreaEffect *area,
                           const TdZoneRule *rule, int seat, const char *moment, TdError *error)
 {
@@ -677,8 +735,9 @@ static bool restrain_save(TdPlayState *state, TdEncounter *encounter, TdPlayDice
     bool rolled = (seat || state->hp) && !td_incapacitated(encounter, seat);
     bool saved = false;
     int total = 0;
-    if (rolled && !td_resolve_save(dice, td_fighter_save_modifier(state, encounter, seat, rule->save), area->dc,
-                                   area_check_edge(state, encounter, seat, rule->save, false), &total, &saved, error))
+    if (rolled && !td_combat_save(state, encounter, seat, dice,
+        td_fighter_save_modifier(state, encounter, seat, rule->save), area->dc,
+        area_check_edge(state, encounter, seat, rule->save, false), &total, &saved, error))
         return false;
     TdAreaEffect snapshot = *area;
     int pool = 0, damage = 0;
@@ -688,14 +747,7 @@ static bool restrain_save(TdPlayState *state, TdEncounter *encounter, TdPlayDice
         damage = apply_area_damage(state, encounter, dice, &snapshot, rule, seat, pool, error);
         if (damage < 0) return false;
     }
-    bool held = !saved && area->kind && can_hit(state, encounter, seat);
-    if (held) {
-        area->held |= bit;
-        size_t used = strlen(dice->reactions);
-        snprintf(dice->reactions + used, sizeof dice->reactions - used, " %s is restrained by %s.",
-                 seat ? encounter->fighters[seat].npc.name : state->actor.name,
-                 td_concentration_name((TdConcentration)snapshot.kind));
-    }
+    bool held = !saved && attach_area_hold(state, encounter, dice, area, snapshot.kind, seat);
     char detail[272], face[24] = "null";
     if (rolled) snprintf(face, sizeof face, "%d", total);
     snprintf(detail, sizeof detail,
@@ -733,14 +785,16 @@ static bool prone_save(TdPlayState *state, TdEncounter *encounter, TdPlayDice *d
         dex_rolled = !target->prone && (seat || state->hp) && !td_incapacitated(encounter, seat);
         TdEdge edge = td_combat_heavy_load(state, encounter, seat) ? TD_DISADVANTAGE
             : td_condition_save_edge(encounter, seat, TD_DEX);
-        if (dex_rolled && !td_resolve_save(dice, td_fighter_save_modifier(state, encounter, seat, TD_DEX),
-                                          area->dc, edge, &dex, &steady, error)) return false;
+        if (dex_rolled && !td_combat_save(state, encounter, seat, dice,
+            td_fighter_save_modifier(state, encounter, seat, TD_DEX),
+            area->dc, edge, &dex, &steady, error)) return false;
         fell = !target->prone && !steady;
         target->prone |= fell;
     }
     TdEdge con_edge = td_combat_heavy_load(state, encounter, seat) ? TD_DISADVANTAGE : TD_NORMAL;
-    if (concentrating && !td_resolve_save(dice, td_fighter_save_modifier(state, encounter, seat, TD_CON),
-                                          area->dc, con_edge, &con, &held, error)) return false;
+    if (concentrating && !td_combat_save(state, encounter, seat, dice,
+        td_fighter_save_modifier(state, encounter, seat, TD_CON),
+        area->dc, con_edge, &con, &held, error)) return false;
 
     bool dropped = concentrating && !held;
     const char *name = seat ? target->npc.name : state->actor.name;
@@ -804,11 +858,67 @@ static int apply_area_damage(TdPlayState *state, TdEncounter *encounter, TdPlayD
     return dealt;
 }
 
-static bool apply_area_damage_groups(TdRuleFrame *frame, const TdAreaEffect *area,
-                                     const TdZoneRule *spell, bool saved, int numerator, int denominator,
-                                     TdError *error)
+static bool restore_trigger_rule(const TdAreaEffect *area, const TdZoneRule *spell,
+                                 TdRuleProgram *rule, TdError *error)
+{
+    const TdRuleProgram *base = td_rule_find(TD_RULE_AREA_TRIGGER_SPELL, spell->slug);
+    if (!td_area_rule_snapshot_restore(area, base, rule, error)) return false;
+    if (area->level < spell->min_level || area->level > 9)
+        return td_fail(error, "The saved area trigger slot is invalid.");
+
+    /* An omitted pool uses native dice. A partial group is never a fallback. */
+    if ((!rule->pool.count && (rule->pool_base_level || rule->pool.sides || rule->pool.bonus
+                               || rule->pool.per_slot || rule->second_pool.count))
+        || (!rule->second_pool.count && (rule->second_pool.sides || rule->second_pool.bonus
+                                         || rule->second_pool.per_slot || rule->second_damage_type)))
+        return td_fail(error, "The saved area trigger pool is incomplete.");
+    if (!rule->pool.count) return true;
+
+    /* Older compilers checked only the upper endpoint. Scaling is nonnegative,
+       so checking both endpoints covers every legal slot, even on an upcast. */
+    int low = spell->min_level - rule->pool_base_level, high = 9 - rule->pool_base_level;
+    if (rule->pool.sides < 2 || rule->pool.count + low * rule->pool.per_slot < 1
+        || (rule->second_pool.count && (rule->second_pool.sides < 2
+            || rule->second_pool.count + low * rule->second_pool.per_slot < 1))
+        || rule->pool.count + rule->second_pool.count
+           + high * (rule->pool.per_slot + rule->second_pool.per_slot) > TD_GAME_DICE_MAX)
+        return td_fail(error, "The saved area trigger pool is invalid for the legal slot range.");
+    return true;
+}
+
+/* Cast, entry and later turns use the same slot and restored rule. Holding
+   a target skips the new save, but does not change either damage pool. */
+static void bind_trigger_pools(TdRuleFrame *frame, const TdZoneRule *spell)
+{
+    const TdRuleProgram *rule = frame->area_rule;
+    if (!rule->pool.count) {
+        frame->count = spell->damage_dice + spell->dice_per_slot * (frame->level - spell->min_level);
+        frame->sides = spell->damage_sides;
+        return;
+    }
+    int extra = frame->level - rule->pool_base_level;
+    frame->count = rule->pool.count + rule->pool.per_slot * extra;
+    frame->sides = rule->pool.sides;
+    frame->bonus = rule->pool.bonus;
+    if (rule->second_pool.count) {
+        frame->second_count = rule->second_pool.count + rule->second_pool.per_slot * extra;
+        frame->second_sides = rule->second_pool.sides;
+        frame->second_bonus = rule->second_pool.bonus;
+    }
+}
+
+static bool apply_trigger_damage(TdRuleFrame *frame, const TdAreaEffect *area,
+                                 const TdZoneRule *spell, TdError *error)
 {
     TdSpellSaveTarget *hit = frame->spell_save;
+    int numerator = frame->area_rule->save_success_numerator;
+    int denominator = frame->area_rule->save_success_denominator;
+    if (!frame->second_count) {
+        int amount = hit->saved ? frame->amount * numerator / denominator : frame->amount;
+        hit->damage = apply_area_damage(frame->state, frame->encounter, frame->dice, area,
+                                        spell, frame->target, amount, error);
+        return hit->damage >= 0;
+    }
     int first = hit->pool, second = hit->second_pool;
     TdDamageType second_type = frame->area_rule->second_damage_type;
     if (spell->damage == TD_POISON && td_petrified(frame->encounter, frame->target)) first = 0;
@@ -817,7 +927,7 @@ static bool apply_area_damage_groups(TdRuleFrame *frame, const TdAreaEffect *are
     int resolved[2] = {0}, total = 0;
     char note[256] = "";
     if (!td_resolve_damage_event(frame->state, frame->encounter, frame->dice, frame->target,
-            parts, 2, saved, numerator, denominator, false, resolved, &total,
+            parts, 2, hit->saved, numerator, denominator, false, resolved, &total,
             note, sizeof note, error)) return false;
     size_t used = strlen(frame->dice->reactions);
     const TdFighter *target = &frame->encounter->fighters[frame->target];
@@ -846,8 +956,9 @@ static bool damage_on_save(TdPlayState *state, TdEncounter *encounter, TdPlayDic
     int cover = initial && dex ? td_board_cover_from_point(encounter, cloud->x, cloud->y, seat) : 0;
     int total = 0;
     bool saved = false;
-    if (rolled && !td_resolve_save(dice, td_fighter_save_modifier(state, encounter, seat, spell->save) + cover,
-                                   cloud->dc, edge, &total, &saved, error)) return false;
+    if (rolled && !td_combat_save(state, encounter, seat, dice,
+        td_fighter_save_modifier(state, encounter, seat, spell->save) + cover,
+        cloud->dc, edge, &total, &saved, error)) return false;
     if (pool < 0) {
         pool = roll_area_damage(spell, cloud, dice, error);
         if (pool < 0) return false;
@@ -912,29 +1023,19 @@ static bool roll_black_tentacles_save(TdRuleFrame *frame, TdError *error)
     if (context->held_turn_start) return true;
     hit->rolled = (frame->target || frame->state->hp) && !td_incapacitated(frame->encounter, frame->target);
     if (!hit->rolled) return true;
-    return td_resolve_save(frame->dice,
+    return td_combat_save(frame->state, frame->encounter, frame->target, frame->dice,
         td_fighter_save_modifier(frame->state, frame->encounter, frame->target, context->spell->save),
         context->area.dc, area_check_edge(frame->state, frame->encounter, frame->target,
-                                          context->spell->save, false),
+        context->spell->save, false),
         &hit->total, &hit->saved, error);
 }
 
 static bool resolve_black_tentacles_damage(TdRuleFrame *frame, TdError *error)
 {
     const TdBlackTentaclesContext *context = frame->rule_context;
-    TdSpellSaveTarget *hit = frame->spell_save;
-    int amount = context->held_turn_start || !hit->saved ? frame->amount : 0;
-    int dealt = 0;
-    if (amount && frame->second_count) {
-        if (!apply_area_damage_groups(frame, &context->area, context->spell, false, 0, 1, error)) return false;
-        dealt = hit->damage;
-    } else if (amount) {
-        dealt = apply_area_damage(frame->state, frame->encounter, frame->dice, &context->area,
-                                  context->spell, frame->target, amount, error);
-        if (dealt < 0) return false;
-    }
-    hit->damage = dealt;
-    return true;
+    /* A failed-save guard can skip the roll entirely. */
+    return !frame->spell_save->pool_group_count
+        || apply_trigger_damage(frame, &context->area, context->spell, error);
 }
 
 static bool resolve_black_tentacles_restraint(TdRuleFrame *frame, TdError *error)
@@ -954,17 +1055,8 @@ static bool resolve_black_tentacles_restraint(TdRuleFrame *frame, TdError *error
                  hit->pool, hit->damage, context->spell->damage_name);
         return record_area(frame->state, frame->encounter, frame->dice, &context->area, "damage", detail, error);
     }
-    if (!hit->saved && area->kind == context->area.kind && can_hit(frame->state, frame->encounter, frame->target)) {
-        if (!(area->held & bit)) {
-            area->held |= bit;
-            frame->restraint_applied = true;
-            size_t used = strlen(frame->dice->reactions);
-            snprintf(frame->dice->reactions + used, sizeof frame->dice->reactions - used,
-                     " %s is restrained by %s.", frame->target
-                         ? target->npc.name : frame->state->actor.name,
-                     td_concentration_name((TdConcentration)context->area.kind));
-        }
-    }
+    frame->restraint_applied = !hit->saved && attach_area_hold(frame->state, frame->encounter, frame->dice,
+                                                               area, context->area.kind, frame->target);
     frame->restraint_active = area->kind == context->area.kind && (area->held & bit) != 0;
     char total[24] = "null";
     if (hit->rolled) snprintf(total, sizeof total, "%d", hit->total);
@@ -985,9 +1077,8 @@ static bool black_tentacles_exposure(TdPlayState *state, TdEncounter *encounter,
 {
     TdBlackTentaclesContext context = {.area = encounter->areas[slot], .spell = spell, .slot = slot,
         .only_seat = only_seat, .held_turn_start = held_turn_start, .moment = moment};
-    const TdRuleProgram *base_rule = td_rule_find(TD_RULE_AREA_TRIGGER_SPELL, spell->slug);
     TdRuleProgram pinned_rule;
-    if (!td_area_rule_snapshot_restore(&context.area, base_rule, &pinned_rule, error)) return false;
+    if (!restore_trigger_rule(&context.area, spell, &pinned_rule, error)) return false;
     TdAreaCast enclosing_cast = dice->area_cast;
     dice->area_cast = (TdAreaCast){.spell = spell->slug, .damage_type = spell->damage_name,
         .second_type = pinned_rule.second_pool.count ? pinned_rule.second_damage_name : NULL,
@@ -995,19 +1086,10 @@ static bool black_tentacles_exposure(TdPlayState *state, TdEncounter *encounter,
     TdRuleFrame frame = {.state = state, .encounter = encounter, .dice = dice,
         .source = context.area.source, .target = -1, .level = context.area.level,
         .rule_context = &context, .area_rule = &pinned_rule,
-        .count = pinned_rule.pool.count ? (held_turn_start ? pinned_rule.pool.count
-            : pinned_rule.pool.count + pinned_rule.pool.per_slot * (context.area.level - pinned_rule.pool_base_level))
-            : (held_turn_start ? spell->damage_dice
-                : spell->damage_dice + spell->dice_per_slot * (context.area.level - spell->min_level)),
-        .sides = pinned_rule.pool.count ? pinned_rule.pool.sides : spell->damage_sides,
-        .bonus = pinned_rule.pool.count ? pinned_rule.pool.bonus : 0,
-        .second_count = pinned_rule.second_pool.count
-            ? pinned_rule.second_pool.count + pinned_rule.second_pool.per_slot * (context.area.level - pinned_rule.pool_base_level) : 0,
-        .second_sides = pinned_rule.second_pool.sides,
-        .second_bonus = pinned_rule.second_pool.bonus,
         .select_area_targets = select_black_tentacles_targets,
         .roll_area_save = roll_black_tentacles_save, .resolve_area_damage = resolve_black_tentacles_damage,
         .resolve_area_restraint = resolve_black_tentacles_restraint};
+    bind_trigger_pools(&frame, spell);
     bool resolved = td_rule_execute(&pinned_rule, &frame, error);
     dice->area_cast = enclosing_cast;
     return resolved;
@@ -1050,10 +1132,10 @@ static bool roll_area_restraint_save(TdRuleFrame *frame, TdError *error)
     TdSpellSaveTarget *hit = frame->spell_save;
     hit->rolled = (frame->target || frame->state->hp) && !td_incapacitated(frame->encounter, frame->target);
     if (!hit->rolled) return true;
-    return td_resolve_save(frame->dice,
+    return td_combat_save(frame->state, frame->encounter, frame->target, frame->dice,
         td_fighter_save_modifier(frame->state, frame->encounter, frame->target, context->spell->save),
         context->area.dc, area_check_edge(frame->state, frame->encounter, frame->target,
-                                          context->spell->save, false),
+        context->spell->save, false),
         &hit->total, &hit->saved, error);
 }
 
@@ -1061,18 +1143,10 @@ static bool resolve_area_restraint(TdRuleFrame *frame, TdError *error)
 {
     const TdRestraintExposureContext *context = frame->rule_context;
     const TdSpellSaveTarget *hit = frame->spell_save;
-    TdFighter *target = &frame->encounter->fighters[frame->target];
     unsigned bit = 1u << frame->target;
     TdAreaEffect *area = &frame->encounter->areas[context->slot];
-    if (!hit->saved && area->kind == context->spell->kind && can_hit(frame->state, frame->encounter, frame->target)
-        && !(area->held & bit)) {
-        area->held |= bit;
-        frame->restraint_applied = true;
-        size_t used = strlen(frame->dice->reactions);
-        snprintf(frame->dice->reactions + used, sizeof frame->dice->reactions - used,
-                 " %s is restrained by %s.", frame->target ? target->npc.name : frame->state->actor.name,
-                 td_concentration_name((TdConcentration)context->spell->kind));
-    }
+    frame->restraint_applied = !hit->saved && attach_area_hold(frame->state, frame->encounter, frame->dice,
+                                                               area, context->spell->kind, frame->target);
     frame->restraint_active = area->kind == context->spell->kind && (area->held & bit) != 0;
     char total[24] = "null", detail[224];
     if (hit->rolled) snprintf(total, sizeof total, "%d", hit->total);
@@ -1136,7 +1210,7 @@ static bool roll_insect_plague_save(TdRuleFrame *frame, TdError *error)
     TdEdge edge = context->spell->save == TD_DEX
         && td_combat_heavy_load(frame->state, frame->encounter, frame->target)
         ? TD_DISADVANTAGE : td_condition_save_edge(frame->encounter, frame->target, context->spell->save);
-    return td_resolve_save(frame->dice,
+    return td_combat_save(frame->state, frame->encounter, frame->target, frame->dice,
         td_fighter_save_modifier(frame->state, frame->encounter, frame->target, context->spell->save),
         context->area.dc, edge, &hit->total, &hit->saved, error);
 }
@@ -1145,24 +1219,13 @@ static bool resolve_insect_plague_damage(TdRuleFrame *frame, TdError *error)
 {
     const TdAreaTriggerContext *context = frame->rule_context;
     TdSpellSaveTarget *hit = frame->spell_save;
-    int amount = hit->saved
-        ? frame->amount * frame->area_rule->save_success_numerator / frame->area_rule->save_success_denominator
-        : frame->amount;
-    int dealt;
-    if (frame->second_count) {
-        if (!apply_area_damage_groups(frame, &context->area, context->spell, hit->saved,
-                frame->area_rule->save_success_numerator, frame->area_rule->save_success_denominator, error)) return false;
-        dealt = hit->damage;
-    } else dealt = apply_area_damage(frame->state, frame->encounter, frame->dice, &context->area,
-                                     context->spell, frame->target, amount, error);
-    if (dealt < 0) return false;
-    hit->damage = dealt;
+    if (!apply_trigger_damage(frame, &context->area, context->spell, error)) return false;
     char detail[288];
     snprintf(detail, sizeof detail,
              ",\"target\":\"%s\",\"trigger\":\"%s\",\"save\":\"con\",\"total\":%d,\"dc\":%d,"
              "\"saved\":%s,\"rolled_damage\":%d,\"damage\":%d,\"damage_type\":\"%s\"",
              fighter_id(frame->state, frame->encounter, frame->target), context->moment, hit->total, context->area.dc,
-             hit->saved ? "true" : "false", hit->pool, dealt, context->spell->damage_name);
+             hit->saved ? "true" : "false", hit->pool, hit->damage, context->spell->damage_name);
     return record_area(frame->state, frame->encounter, frame->dice, &context->area, "damage", detail, error);
 }
 
@@ -1172,26 +1235,17 @@ static bool insect_plague_exposure(TdPlayState *state, TdEncounter *encounter, T
 {
     TdAreaTriggerContext context = {.area = encounter->areas[slot], .spell = spell,
                                     .only_seat = only_seat, .moment = moment};
-    const TdRuleProgram *base_rule = td_rule_find(TD_RULE_AREA_TRIGGER_SPELL, spell->slug);
     TdRuleProgram pinned_rule;
-    if (!td_area_rule_snapshot_restore(&context.area, base_rule, &pinned_rule, error)) return false;
+    if (!restore_trigger_rule(&context.area, spell, &pinned_rule, error)) return false;
     TdAreaCast enclosing_cast = dice->area_cast;
     dice->area_cast = (TdAreaCast){.spell = spell->slug, .damage_type = spell->damage_name,
         .second_type = pinned_rule.second_pool.count ? pinned_rule.second_damage_name : NULL,
         .save_ability = "con", .dc = context.area.dc, .level = context.area.level};
     TdRuleFrame frame = {.state = state, .encounter = encounter, .dice = dice, .source = context.area.source,
         .target = -1, .level = context.area.level, .rule_context = &context, .area_rule = &pinned_rule,
-        .count = pinned_rule.pool.count
-            ? pinned_rule.pool.count + pinned_rule.pool.per_slot * (context.area.level - pinned_rule.pool_base_level)
-            : spell->damage_dice + spell->dice_per_slot * (context.area.level - spell->min_level),
-        .sides = pinned_rule.pool.count ? pinned_rule.pool.sides : spell->damage_sides,
-        .bonus = pinned_rule.pool.count ? pinned_rule.pool.bonus : 0,
-        .second_count = pinned_rule.second_pool.count
-            ? pinned_rule.second_pool.count + pinned_rule.second_pool.per_slot * (context.area.level - pinned_rule.pool_base_level) : 0,
-        .second_sides = pinned_rule.second_pool.sides,
-        .second_bonus = pinned_rule.second_pool.bonus,
-        .select_area_targets = select_insect_plague_targets,
+        .area.origin = context.area.origin, .select_area_targets = select_insect_plague_targets,
         .roll_area_save = roll_insect_plague_save, .resolve_area_damage = resolve_insect_plague_damage};
+    bind_trigger_pools(&frame, spell);
     bool resolved = td_rule_execute(&pinned_rule, &frame, error);
     dice->area_cast = enclosing_cast;
     return resolved;
@@ -1223,8 +1277,9 @@ static bool caltrops_save(TdPlayState *state, TdEncounter *encounter, TdPlayDice
     TdEdge edge = td_combat_heavy_load(state, encounter, seat) ? TD_DISADVANTAGE : td_condition_save_edge(encounter, seat, TD_DEX);
     int total = 0, damage = 0;
     bool saved = false;
-    if (rolled && !td_resolve_save(dice, td_fighter_save_modifier(state, encounter, seat, TD_DEX),
-                                   area->dc, edge, &total, &saved, error)) return false;
+    if (rolled && !td_combat_save(state, encounter, seat, dice,
+        td_fighter_save_modifier(state, encounter, seat, TD_DEX),
+        area->dc, edge, &total, &saved, error)) return false;
     if (!saved) {
         bool was_formed = target->form.kind != TD_FORM_NONE;
         damage = apply_area_damage(state, encounter, dice, area, rule, seat, 1, error);
@@ -1421,10 +1476,9 @@ bool td_areas_after_arrival(TdPlayState *state, TdEncounter *encounter, TdPlayDi
         bool cells[TD_BOARD_HEIGHT][TD_BOARD_WIDTH] = {{false}};
         area_tiles(encounter, area, cells);
         if (cells[target->y - 1][target->x - 1]) continue;
-        area->held &= ~bit;
         char detail[96];
         snprintf(detail, sizeof detail, ",\"target\":\"%s\"", fighter_id(state, encounter, seat));
-        if (!record_area(state, encounter, dice, area, "left-web", detail, error)) return false;
+        if (!release_area_holds(state, encounter, dice, area, bit, "left-web", detail, error)) return false;
     }
     bool careful = arrival == TD_ARRIVE_CAREFUL;
     return (arrival == TD_ARRIVE_TELEPORT || trigger_at(state, encounter, dice, seat, EACH_STEP, from, careful, halted, error))

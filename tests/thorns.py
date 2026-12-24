@@ -142,7 +142,7 @@ def upgrade_existing_zones(save):
     assert before["cloud_cells"] == after["cloud_cells"] and before["hazard_cells"] == after["hazard_cells"]
     assert after["concentration"] == "Fog Cloud" and not after["caltrops_wound"]
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 

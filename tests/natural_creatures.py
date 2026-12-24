@@ -81,7 +81,7 @@ def migration(save):
     assert "HP 5/11" in run("npc", save, "watch")
     assert spell_result(save, "open", "fight", "watch", 18, 1)["replayed"]
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone()==(81,)
+        assert db.execute("PRAGMA user_version").fetchone()==(82,)
         assert db.execute("SELECT DISTINCT natural_kind FROM npc_combatant").fetchall()==[(0,)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
 

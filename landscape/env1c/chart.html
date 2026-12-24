@@ -1,0 +1,32 @@
+<section id="sweep" aria-label="Turn penalty comparison">
+  <div class="flex">
+    <strong>91 paired hills</strong>
+    <select id="metric" aria-label="Metric for all placements">
+      <option value="useful">Useful crossings</option>
+      <option value="detour">Useful crossings with extra distance</option>
+      <option value="connected">All connections</option>
+      <option value="parallel">Straight parallel misses</option>
+      <option value="blind_paths">Blind paths</option>
+      <option value="median_inward_m">Median inward progress (m)</option>
+    </select>
+    <span class="push"><b>■</b> Aligned &nbsp; <b>■</b> Staggered</span>
+  </div>
+  <div id="chart" aria-label="Select a turn penalty"></div>
+  <small id="caption"></small>
+</section>
+<style>
+#sweep{background:var(--paper);padding:14px;border:1px solid var(--line);margin-top:14px;border-radius:10px}
+#sweep b:first-child{color:#13816d}
+#sweep b:last-child{color:#966434}
+#metric{max-width:100%;font-size:.88rem}
+#chart{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:12px 0 6px}
+#chart button{padding:5px 0;background:#f3f3eb;border:2px solid transparent;color:#183736;font-size:.83rem}
+#chart button[aria-pressed=true]{border-color:#006b59;background:#e1efe3}
+#chart button:hover{border-color:#638579}
+#chart span{display:inline-flex;justify-content:end;flex-direction:column;height:68px;width:38%;vertical-align:bottom}
+#chart i{width:75%;margin:2px auto 5px;background:#13816d}
+#chart span+span i{background:#966434}
+#chart strong{display:block}
+#caption{font:normal .85rem system-ui;color:#526461;letter-spacing:0;text-transform:none}
+@media(max-width:700px){#chart{grid-template-columns:repeat(3,1fr)}#chart span{height:46px}}
+</style>

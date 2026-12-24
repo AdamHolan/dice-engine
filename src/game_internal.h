@@ -48,7 +48,8 @@ typedef enum {
     TD_HOLD_PERSON, TD_PHANTASMAL_KILLER, TD_WEIRD, TD_FLESH_TO_STONE, TD_GUST_OF_WIND,
     TD_FOG_CLOUD, TD_STINKING_CLOUD, TD_CLOUDKILL, TD_INCENDIARY_CLOUD, TD_SLEET_STORM, TD_HIDEOUS_LAUGHTER_CONC = 16,
     TD_SPIKE_GROWTH = 18, TD_ENTANGLE = 20, TD_WEB, TD_BLACK_TENTACLES = 23, TD_INSECT_PLAGUE,
-    TD_WALL_OF_FIRE, TD_WALL_OF_THORNS, TD_BLADE_BARRIER, TD_POLYMORPH, TD_HOLD_MONSTER = 30, TD_HEX = 31, TD_INVISIBILITY = 32, TD_HELD_SPELL
+    TD_WALL_OF_FIRE, TD_WALL_OF_THORNS, TD_BLADE_BARRIER, TD_POLYMORPH, TD_HOLD_MONSTER = 30, TD_HEX = 31, TD_INVISIBILITY = 32,
+    TD_HELD_SPELL, TD_BLESS
 } TdConcentration;
 
 typedef struct {
@@ -57,10 +58,39 @@ typedef struct {
     int expires;
 } TdActorEffect;
 
+/* Empty for pre-v82 areas and sources without a player cast. Copy by value
+   into the trigger frame: a hit can end concentration before it is recorded. */
+typedef struct { char id[TD_MAX_ACTOR_ID + 1]; } TdCastOrigin;
+
+enum { TD_BLESS_DURATION = 60 };
+typedef enum {
+    TD_MODIFIER_NONE, TD_MODIFIER_BLESS, TD_MODIFIER_BANE, TD_MODIFIER_RESISTANCE, TD_MODIFIER_GROUP_LIMIT
+} TdModifierGroup;
+typedef struct {
+    TdCastOrigin origin;
+    TdActorRef caster;
+    TdModifierGroup group;
+    int applied_at, expires;
+    size_t recipient_count;
+    TdActorRef recipients[TD_FIGHTERS_MAX];
+} TdModifierSource;
+
+enum { TD_ORIGIN_JSON_SIZE = TD_MAX_ACTOR_ID + sizeof(",\"origin_cast_id\":\"\"") };
+/* Reserve additions separately from the original event limit. A single
+   cleanup can end every source, each holding every seat. */
+enum { TD_EVENT_BYTES = 4096, TD_TRIGGER_ORIGIN_BYTES = TD_FIGHTERS_MAX * TD_ORIGIN_JSON_SIZE };
+enum {
+    TD_HOLD_RELEASE_BYTES = sizeof(",\"released_holds\":[]")
+        + TD_FIGHTERS_MAX * (TD_MAX_ACTOR_ID + sizeof(",{\"target\":\"\",\"still_restrained\":false}"))
+};
+bool td_cast_origin_load(sqlite3_stmt *row, int column, TdCastOrigin *origin);
+void td_cast_origin_json(const TdCastOrigin *origin, char field[TD_ORIGIN_JSON_SIZE]);
+
 typedef struct {
     char location[TD_LOCATION_ID_SIZE];
     int x, y, level, dx, dy;
     int save_success_numerator, save_success_denominator, roll_pool_guard;
+    TdCastOrigin origin;
 } TdZone;
 
 typedef struct {
@@ -155,6 +185,7 @@ typedef struct {
     bool heavy_load;
     TdLoadView combat_load;
     int load_size;
+    TdModifierSource bless;
 } TdPlayState;
 
 
@@ -233,6 +264,7 @@ typedef struct {
     int rule_second_pool_count, rule_second_pool_sides, rule_second_pool_bonus, rule_second_pool_per_slot;
     int rule_second_damage_type;
     int rule_step_ops[6], rule_step_guards[6];
+    TdCastOrigin origin;
 } TdAreaEffect;
 
 enum {
@@ -485,14 +517,16 @@ typedef struct {
     char recurring_heals[1024];
     char delayed_damage[512];
     char cloud_events[4096];
-    char hazard_events[4096];
+    char hazard_events[TD_EVENT_BYTES + 2 * TD_TRIGGER_ORIGIN_BYTES + TD_FIGHTERS_MAX * TD_HOLD_RELEASE_BYTES];
+    size_t hazard_extra_bytes;
     int mark_raw, mark_damage;
     bool request_wrath;
     int wrath_raw, wrath_damage;
     int absorbed, cold_returned, retaliation_hits;
     const char *grant_payment;
     TdSquare teleport_from, teleport_to;
-    char rule_events[4096];
+    char rule_events[TD_EVENT_BYTES + 4 * TD_TRIGGER_ORIGIN_BYTES];
+    size_t rule_origin_bytes;
     char stood_actor[TD_MAX_ACTOR_ID + 1];
     int stood_feet;
     TdAreaCast area_cast;
@@ -533,6 +567,9 @@ typedef struct {
     TdActorRef cast_target;
     int save_total, save_dc;
     int scene_check_total, scene_check_dc;
+    TdModifierSource bless_cast;
+    int bless_level;
+    char modifier_events[TD_EVENT_BYTES];
 } TdPlayDice;
 
 bool td_conditions_load(sqlite3 *db, TdEncounter *encounter, TdError *error);
@@ -571,8 +608,91 @@ bool td_regeneration_clock(sqlite3 *db, TdPlayState *state, const TdEncounter *e
                            TdPlayDice *dice, TdError *error);
 bool td_regeneration_expiry(sqlite3 *db, TdActorKind kind, const char *target, int now, int *expires, TdError *error);
 bool td_reaction_available(const TdEncounter *encounter, int seat);
-bool td_consume_attack_disadvantage(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
-                                    int attacker, bool *disadvantage, TdError *error);
+/* Slots refer to the current encounter only. Recheck after any mutation.
+   Use target -1 for an attack against an object or an empty square. */
+typedef struct {
+    bool advantage, disadvantage;
+    size_t count, slots[TD_CONDITION_LIMIT];
+} TdAttackModifierCheck;
+void td_attack_modifier_check(const TdEncounter *encounter, int attacker, int target,
+                              TdAttackModifierCheck *check);
+
+/* A caller supplies a snapshot, one row per cast. Time is in game seconds.
+   The roller can differ from the actor whose turn it is. */
+typedef enum {
+    TD_ROLL_ATTACK = 1, TD_ROLL_SAVE, TD_ROLL_CHECK, TD_ROLL_INITIATIVE, TD_ROLL_DAMAGE, TD_ROLL_HEALING
+} TdRollDomain;
+typedef struct {
+    TdActorRef roller;
+    TdRollDomain domain;
+    bool will_roll;
+    int seconds;
+} TdRollQuery;
+typedef struct {
+    TdCastOrigin origin;
+    TdActorRef caster;
+    TdModifierGroup group;
+    int sign, sides, applied_at, expires;
+} TdModifierDie;
+typedef struct {
+    size_t count;
+    TdModifierDie dice[TD_MODIFIER_GROUP_LIMIT - 1];
+    size_t option_count;
+    TdModifierDie options[TD_FIGHTERS_MAX];
+} TdRollModifierCheck;
+bool td_validate_modifier_sources(const TdModifierSource *sources, size_t count, int seconds, TdError *error);
+/* At most TD_FIGHTERS_MAX sources. A valid query can yield zero dice.
+   Invalid snapshots return false with an empty result. No dice are rolled. */
+bool td_roll_modifier_check(const TdRollQuery *query, const TdModifierSource *sources, size_t count,
+                            TdRollModifierCheck *check, TdError *error);
+
+/* Borrowed for a single rolled attack or save. NULL uses ordinary dice.
+   Never attach a modifier snapshot to a whole command or damage pool. */
+typedef struct {
+    TdRollQuery query;
+    const TdModifierSource *sources;
+    size_t count;
+} TdRollModifiers;
+
+/* In-memory player save only. Expose the offer without the DC or outcome.
+   The starting die index distinguishes multiple saves in one command. */
+typedef struct {
+    char command_id[TD_MAX_ACTOR_ID + 1];
+    size_t first_die;
+    TdActorRef roller;
+    int natural, fixed, subtotal;
+    TdRollModifierCheck modifiers;
+    int automatic_faces[TD_MODIFIER_GROUP_LIMIT - 1];
+} TdSaveOffer;
+
+typedef struct {
+    enum { TD_SAVE_NEW, TD_SAVE_PENDING, TD_SAVE_RESOLVED } phase;
+    TdSaveOffer offer;
+    int seconds, dc;
+    size_t next_die;
+    /* Only valid in TD_SAVE_RESOLVED. Empty spent ID means no optional die. */
+    TdCastOrigin spent;
+    int bonus, total;
+    bool saved;
+} TdSaveRoll;
+
+typedef struct {
+    const char *command_id;
+    size_t first_die;
+    TdActorRef responder;
+    enum { TD_SAVE_DECLINE = 1, TD_SAVE_SPEND } choice;
+    const char *origin_id; /* NULL on decline. */
+} TdSaveResponse;
+
+/* Start with a zeroed roll. A successful spend removes exactly one live
+   source from the caller's array. A rejected answer leaves the roll open. */
+bool td_begin_save(TdPlayDice *dice, const TdRollModifiers *modifiers, int fixed, int dc, TdEdge edge,
+                   TdSaveRoll *roll, TdError *error);
+bool td_answer_save(TdPlayDice *dice, TdSaveRoll *roll, const TdSaveResponse *response,
+                    TdModifierSource *sources, size_t *count, int seconds, TdError *error);
+
+bool td_noncreature_attack_edge(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
+                                int attacker, bool disadvantage, TdEdge *edge, TdError *error);
 bool td_condition_attack_edge(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice, int attacker, int target,
                               TdAbility attack_ability, bool advantage, bool disadvantage,
                               TdEdge *edge, TdError *error);
@@ -791,14 +911,24 @@ bool td_rule_record_condition(const TdRuleProgram *rule, TdPlayState *state, TdE
                               int total, bool saved, TdError *error);
 bool td_rule_slick_ended(TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
                         const TdAreaEffect *area, const char *reason, TdError *error);
+bool td_combat_save(const TdPlayState *state, const TdEncounter *encounter, int seat, TdPlayDice *dice,
+                    int modifier, int dc, TdEdge edge, int *total, bool *saved, TdError *error);
+bool td_combat_attack_roll(const TdPlayState *state, const TdEncounter *encounter, int seat, TdPlayDice *dice,
+                           int modifier, int ac, TdEdge edge, int critical_min, bool critical_on_hit,
+                           TdMeleeResult *result, TdError *error);
 bool td_resolve_attack_roll(TdPlayDice *dice, int attack_modifier, int target_ac, TdEdge edge,
                             int critical_min, bool critical_on_hit, TdMeleeResult *result, TdError *error);
+bool td_resolve_modified_attack_roll(TdPlayDice *dice, const TdRollModifiers *modifiers,
+                                     int attack_modifier, int target_ac, TdEdge edge, int critical_min,
+                                     bool critical_on_hit, TdMeleeResult *result, TdError *error);
 bool td_scene_damage_prop(sqlite3 *db, const TdPlayState *state, TdEncounter *encounter, TdPlayDice *dice,
                           const TdScenePropView *target, const char *source, const char *damage_type,
                           const TdMeleeResult *attack, TdError *error);
 int td_play_die(TdPlayDice *dice, int sides, TdError *error);
 int td_play_d20(TdPlayDice *dice, TdEdge edge, TdError *error);
 bool td_resolve_save(TdPlayDice *dice, int modifier, int dc, TdEdge edge, int *total, bool *saved, TdError *error);
+bool td_resolve_modified_save(TdPlayDice *dice, const TdRollModifiers *modifiers, int modifier, int dc,
+                              TdEdge edge, int *total, bool *saved, TdError *error);
 bool td_item_weight(TdCatalog *catalog, const TdInventoryItem *item, double *weight, TdError *error);
 bool td_load_read(TdCampaign *campaign, const TdPlayState *state, TdLoadView *view, int *base_size,
                   TdLoadVisitor visit, void *context, TdError *error);
@@ -903,6 +1033,8 @@ bool td_load_current_state(TdCampaign *, TdPlayState *, bool *, TdError *);
 bool td_dm_evidence_begin(sqlite3 *, const char *, const char *, const char *, const char *, char **);
 bool td_dm_evidence_store(TdCampaign *, const char *, const char *, const char *, char **);
 bool td_readied_spell(const char *plan);
+bool td_load_bless(sqlite3 *db, TdPlayState *state, TdError *error);
+bool td_save_bless(sqlite3 *db, const TdPlayState *state, TdError *error);
 bool td_load_held_spell(sqlite3 *db, TdPlayState *state, TdError *error);
 bool td_encounter_load(sqlite3 *db, const TdPlayState *state, TdEncounter *encounter, TdError *error);
 void td_tracks_refresh(TdEncounter *e);
@@ -1126,9 +1258,17 @@ bool td_board_sight(const TdEncounter *encounter, int seat, int bx, int by);
 int td_board_cover(const TdEncounter *encounter, int source, int target);
 int td_board_cover_from_point(const TdEncounter *encounter, int x, int y, int target);
 int td_board_cover_at(const TdEncounter *encounter, int source, TdSquare target);
+bool td_combat_attack_dice(const TdPlayState *state, const TdEncounter *encounter, int seat, TdPlayDice *dice,
+                           int modifier, int ac, int count, int sides, int bonus, int size_rider,
+                           const TdWeaponCheck *weapon, TdEdge edge, bool critical_on_hit,
+                           TdMeleeResult *result, TdError *error);
 bool td_resolve_attack_dice(TdPlayDice *dice, int attack_modifier, int target_ac,
                            int damage_count, int damage_sides, int damage_modifier, int size_rider, const TdWeaponCheck *weapon,
                            TdEdge edge, bool critical_on_hit, TdMeleeResult *result, TdError *error);
+bool td_resolve_modified_attack_dice(TdPlayDice *dice, const TdRollModifiers *modifiers,
+                                     int attack_modifier, int target_ac, int damage_count, int damage_sides,
+                                     int damage_modifier, int size_rider, const TdWeaponCheck *weapon,
+                                     TdEdge edge, bool critical_on_hit, TdMeleeResult *result, TdError *error);
 bool td_resolve_attack(TdPlayDice *dice, int attack_modifier, int target_ac,
                        int damage_sides, int damage_modifier, int size_rider, TdEdge edge, bool critical_on_hit,
                        TdMeleeResult *result, TdError *error);

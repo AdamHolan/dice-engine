@@ -94,7 +94,7 @@ with tempfile.TemporaryDirectory() as folder:
     play(s,'upgrade','wait','1')
     assert 'temporary_hp' not in look(s)
     with sqlite3.connect(s) as db:
-        assert db.execute('PRAGMA user_version').fetchone() == (81,)
+        assert db.execute('PRAGMA user_version').fetchone() == (82,)
     print('Agathys reactions, concentration, defeat, spells and upgrade passed')
     s = start('healing')
     grant(s,'potion','Potion of Healing')

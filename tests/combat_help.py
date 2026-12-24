@@ -123,5 +123,5 @@ with tempfile.TemporaryDirectory() as folder:
     hit = spell_result(s,'ally-hit','npc-melee','npc:watch',1,18,4)
     assert hit['details']['helpUsed'] and not pending(s)
     with sqlite3.connect(s) as db:
-        assert db.execute('PRAGMA user_version').fetchone()==(81,)
+        assert db.execute('PRAGMA user_version').fetchone()==(82,)
     print('Help geometry, replay, expiry, cancellation, melee and spell rolls, migration passed')

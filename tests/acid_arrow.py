@@ -83,7 +83,7 @@ def break_concentration_after_round_wrap(save):
     spell_result(save, "wizard-misses", "enemy-melee", "", 1)
     assert spell_result(save, "next-turn", "end-turn", "")["details"]["delayed_damage"] == []
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
 
 
 def persists_after_caster_falls(save):

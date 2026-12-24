@@ -76,9 +76,22 @@ Give each new decision a unique action ID. If delivery is uncertain, query its r
 | Initiative, readied reactions and pursuit | [Encounter resolver](src/encounter.c), [area movement examples](tests/combat_areas.py) |
 | Adding to an existing location | [Scene expansion tests](tests/expansion.py) |
 | Rule definitions and validation | [Rule data](data/rule-pilot.json), [compiler](tools/compile_rules.py) |
+| Spell origins, saving throws and replay | [Bless](tests/bless.py), [reopening a pending decision in a test fixture](tests/pending_save.py) |
 | External narration | [Optional adapter](narrator.py), [stub model test](tests/narrator.py) |
 
+This version upgrades campaign saves to schema 82 to track which cast created an effect. Keep a copy before opening an older save.
+
 Use trusted local inputs and keep campaign databases private. They may contain material hidden from players.
+
+## Explore Emberford in your terminal
+
+With a C++17 compiler and a UTF-8 terminal, try a scripted walk from the bridge into the inn. The map and character sheet use sample data and never open your saves.
+
+```sh
+make -C view sheet SHEET_FLAGS=--rgb
+```
+
+Press **G** to walk or pause, **5**, **6** or **7** to compare layouts, **I** to open the full sheet and **Q** to quit. Try `make -C view forest FOREST_FLAGS=--rgb` to compare visible and remembered terrain.
 
 ## World generation and simulation
 
@@ -90,6 +103,7 @@ Use the standard build directory on little-endian Linux. The offline viewer chec
 
 | Command | Result |
 | --- | --- |
+| `make env1 env1a` | Compare two entrances to [the Kiln Cut](landscape/env1/README.md) in the [offline atlas](landscape/env1a/README.md). |
 | `make region` | Generate the Treedale regional atlas in `landscape/region.html`. |
 | `make atlas` | Generate four terrain samples and open `landscape/atlas.html` locally to inspect them. |
 | `make test-world` | Exercise population behavior, terrain, social encounters, household spending and the village-to-campaign adapter on disposable saves. |
@@ -112,7 +126,7 @@ The full standalone suite uses disposable saves and includes a second build for 
 
 This is an experimental native engine snapshot. Treedale was the first setting. Willowbank scenarios still exercise embedded setting-specific code. The independent Haven demo shows how to start a different campaign. The internal `td_` API, secondary build name `treedale`, workshop keys and environment variables retain their original spelling for compatibility.
 
-The engine supports a subset of tabletop rules. It has no bundled AI service, graphical client or complete autonomous world simulation. Private campaign material, module-specific gateways and upstream comparison tests are outside this distribution.
+The engine supports a subset of tabletop rules. It has no bundled AI service, live graphical client or complete autonomous world simulation. Private campaign material, module-specific gateways and upstream comparison tests are outside this distribution.
 
 DICE is developed with assistance from OpenAI Codex.
 

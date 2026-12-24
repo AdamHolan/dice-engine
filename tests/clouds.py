@@ -223,7 +223,7 @@ def saved_fog_upgrade(save):
     after = look(save)
     assert before["cloud_cells"] == after["cloud_cells"] and after["concentration"] == "Fog Cloud"
     with sqlite3.connect(save) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (81,)
+        assert db.execute("PRAGMA user_version").fetchone() == (82,)
         assert db.execute("SELECT entries FROM encounter_cloud").fetchone() == (0,)
 
 
