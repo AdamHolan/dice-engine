@@ -209,17 +209,20 @@ bool td_scene_map_prepare(sqlite3 *db, const char *location, const char *documen
         return false;
 
     /* Concealed details stay in the pinned draft, separate from public props. */
+    /* json_each returns unquoted strings. Guard both field reads and the
+       duplicate check so evaluation order cannot turn them into JSON inputs. */
     const char *discoveries =
         "SELECT json_type(?1,'$.layout.discoveries') IS NULL OR ("
         " json_type(?1,'$.layout.discoveries')='array'"
         " AND NOT EXISTS(SELECT 1 FROM json_each(?1,'$.layout.discoveries') d"
-        " WHERE d.type<>'object' OR NOT coalesce(("
+        " WHERE CASE WHEN d.type<>'object' THEN 1 ELSE NOT coalesce(("
         " json_type(d.value,'$.object')='text' AND json_type(d.value,'$.dc')='integer'"
         " AND d.value->>'$.dc' BETWEEN 1 AND 30 AND json_type(d.value,'$.detail')='text'"
         " AND length(CAST(trim(d.value->>'$.detail') AS BLOB))>0"
         " AND length(CAST(d.value->>'$.detail' AS BLOB))<=255 AND instr(d.value->>'$.detail',char(0))=0"
-        " AND EXISTS(SELECT 1 FROM scene_placement p WHERE p.location=?2 AND p.prop=d.value->>'$.object')),0))"
-        " AND NOT EXISTS(SELECT 1 FROM json_each(?1,'$.layout.discoveries') GROUP BY value->>'$.object' HAVING count(*)>1))";
+        " AND EXISTS(SELECT 1 FROM scene_placement p WHERE p.location=?2 AND p.prop=d.value->>'$.object')),0) END)"
+        " AND NOT EXISTS(SELECT 1 FROM json_each(?1,'$.layout.discoveries')"
+        " GROUP BY CASE WHEN type='object' THEN value->>'$.object' END HAVING count(*)>1))";
     if (!check(db, discoveries, document, location, "Invalid or duplicate discovery on a placed object.", error))
         return false;
 
