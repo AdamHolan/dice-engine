@@ -48,14 +48,16 @@ bool td_dm_store(sqlite3 *db, const char *id, const char *body)
 
 /* Reject collisions across the two independent developer command histories.
    A legacy event without its original public projection cannot be adopted. */
-static bool available(sqlite3 *db, const char *id, bool check, bool replay)
+static bool available(sqlite3 *db, const char *id, bool check, bool replay, bool social)
 {
     sqlite3_stmt *s = NULL;
     if (!td_prepare(db, &s, "SELECT EXISTS(SELECT 1 FROM game_event WHERE id=?1),"
-                    " EXISTS(SELECT 1 FROM check_event WHERE id=?1)", NULL)) return false;
+                    " EXISTS(SELECT 1 FROM check_event WHERE id=?1),"
+                    " EXISTS(SELECT 1 FROM dm_receipt WHERE id=?1 AND body->>'$.action'='social')", NULL)) return false;
     td_bind_text(s, 1, id);
     bool ok = sqlite3_step(s) == SQLITE_ROW && sqlite3_column_int(s, check) == replay
-        && !sqlite3_column_int(s, !check);
+        && !sqlite3_column_int(s, !check)
+        && sqlite3_column_int(s, 2) == (replay && social);
     sqlite3_finalize(s);
     return ok;
 }
@@ -399,18 +401,30 @@ static bool resolve(TdCampaign *campaign, const TdGameCommand *game, const TdChe
     TdGameResult result = {0};
     int hp[TD_FIGHTERS_MAX] = {0};
     TdCheckResult roll = {0};
+    bool social = game && game->action && !strcmp(game->action, "social");
+    if (!available(db, id, check || social, *body != NULL, social)) return false;
+    TdSocialAttempt attempt = {0};
+    if (social) {
+        if (!td_social_prepare(db, game, *body != NULL, &attempt)) return false;
+        check = &attempt.check;
+        game = NULL;
+    }
     bool start = game && game->action && !strcmp(game->action, "start");
     bool replay = *body != NULL;
     char *old = NULL, *now = NULL;
     if (!replay && !start) {
         if (!td_load_game_view(campaign, &before, internal)) return false;
         if (check && (!check->actor_id || strcmp(before.actor_id, check->actor_id))) return false;
+        if (social && (before.in_combat || before.hp <= 0 || before.petrified || before.reaction_pending))
+            return false;
         if (game && (!visible_health(db, &before, hp) || !td_dm_project(db, &before, "resume", NULL, &old))) return false;
     }
+    TdSocialReply reply = {0};
     bool ok = check ? td_check_submit_in_transaction(campaign, check, NULL, NULL, &roll, internal)
                     : td_game_submit_in_transaction(campaign, game, &result, internal);
     ok = ok && (check ? roll.replayed : result.replayed) == replay;
     if (replay) return ok;
+    if (ok && social) ok = td_social_record(db, &before, &attempt, &roll, &reply);
     if (ok && game) ok = td_load_game_view(campaign, &after, internal)
         && td_dm_project(db, &after, "resume", NULL, &now);
     Receipt r = {0};
@@ -419,11 +433,20 @@ static bool resolve(TdCampaign *campaign, const TdGameCommand *game, const TdChe
         r.out = sqlite3_str_new(db);
         const TdGameView *v = check ? &before : &after;
         sqlite3_str_appendf(r.out, "{\"id\":\"%s\",\"action\":\"%s\",\"elapsed\":%d",
-            id, check ? "check" : game->action, start ? 0 : v->seconds - before.seconds);
+            id, social ? "social" : check ? "check" : game->action, start ? 0 : v->seconds - before.seconds);
         const char *next = td_dm_next(db, v);
         if (next) text_field(&r, "next", next);
         else r.failed = true;
-        if (check) check_fields(&r, check, &roll);
+        if (check) {
+            check_fields(&r, check, &roll);
+            if (social) {
+                text_field(&r, "response", reply.response);
+                if (*reply.statement) text_field(&r, "statement", reply.statement);
+                if (*reply.speaker) text_field(&r, "speaker", reply.speaker);
+                if (reply.reported) sqlite3_str_appendall(r.out, ",\"reported\":true");
+                if (*reply.reported_speaker) text_field(&r, "reportedSpeaker", reply.reported_speaker);
+            }
+        }
         else {
             sqlite3_str_appendf(r.out, ",\"day\":%d,\"time\":\"%02d:%02d:%02d\"",
                 1 + v->seconds/86400, v->seconds/3600%24, v->seconds/60%60, v->seconds%60);
@@ -456,7 +479,6 @@ bool td_dm_act(const char *save, const char *catalog_path, const TdGameCommand *
     if (ok) {
         ok = td_dm_receipts(campaign.db)
             && lookup(campaign.db, id, &body)
-            && available(campaign.db, id, check != NULL, body != NULL)
             && (body || !catalog_path || !*catalog_path || td_campaign_use_catalog(&campaign, catalog_path, &internal))
             && resolve(&campaign, game, check, id, &body, &internal);
         ok = td_close_transaction(campaign.db, ok, &internal);

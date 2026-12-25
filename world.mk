@@ -2,10 +2,10 @@
 .PHONY: population test-population
 population: $(BUILD)/population.so $(BUILD)/population-wide.so
 
-$(BUILD)/population.so: population/population.c population/news.inc population/communities.inc population/preferences.inc population/projects.inc population/encounters.inc population/compact.inc population/village.inc | $(BUILD)
+$(BUILD)/population.so: population/population.c include/population_traits.h population/news.inc population/communities.inc population/preferences.inc population/projects.inc population/encounters.inc population/compact.inc population/village.inc | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) -fPIC -shared $< -o $@
 
-$(BUILD)/population-wide.so: population/population.c population/news.inc population/communities.inc population/preferences.inc population/projects.inc population/encounters.inc population/compact.inc population/village.inc | $(BUILD)
+$(BUILD)/population-wide.so: population/population.c include/population_traits.h population/news.inc population/communities.inc population/preferences.inc population/projects.inc population/encounters.inc population/compact.inc population/village.inc | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) -DWIDE -fPIC -shared $< -o $@
 
 test-population: population
@@ -26,7 +26,7 @@ test-population: population
 .PHONY: landscape test-landscape
 landscape: $(BUILD)/landscape.so
 
-$(BUILD)/landscape.so: landscape/landscape.c landscape/surface.h landscape/noise.h | $(BUILD)
+$(BUILD)/landscape.so: landscape/landscape.c landscape/terrain.h landscape/surface.h landscape/noise.h | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) -ffp-contract=off -fPIC -shared $< -lm -o $@
 
 test-landscape: landscape
@@ -290,7 +290,7 @@ atlas: landscape
 	python3 landscape/atlas.py
 	node landscape/test_atlas.js
 
-test-world: test-population test-landscape test-village-link test-ripple test-npc test-village-probe
+test-world: test-social-residents test-population test-landscape test-village-link test-ripple test-npc test-village-probe
 
 # Keep the archive stages ordered even if the caller enabled parallel builds.
 world-survey: atlas
@@ -396,3 +396,7 @@ env3: $(ENV1_LIBS)
 
 test-env3: env3
 	python3 -B landscape/env3/test_survey.py $(abspath $(BUILD))
+
+.PHONY: test-social-residents
+test-social-residents: population $(BUILD)/treedale
+	env -u TREEDALE_TURN_MODE python3 -B population/test_social_residents.py $(abspath $(BUILD))

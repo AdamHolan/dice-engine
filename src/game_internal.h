@@ -7,6 +7,29 @@
 bool td_dm_project(sqlite3 *db, const TdGameView *view, const char *request,
                    const char *facts, char **result);
 const char *td_dm_next(sqlite3 *db, const TdGameView *view);
+typedef struct {
+    char npc[TD_MAX_ACTOR_ID+1], issue[TD_MAX_ACTOR_ID+1], approach[TD_MAX_ACTOR_ID+1];
+    char topic[TD_MAX_ACTOR_ID+1];
+    const char *account;
+    TdSocialTerms terms;
+    int attitude;
+    TdCheck check;
+} TdSocialAttempt;
+typedef struct {
+    const char *response;
+    char statement[1025], source[TD_MAX_ACTOR_ID+1];
+    char speaker[TD_MAX_NAME+1], speaker_fact[TD_MAX_ACTOR_ID+1];
+    bool reported;
+    char reported_speaker[TD_MAX_NAME+1];
+} TdSocialReply;
+bool td_dm_overhear(TdCampaign *campaign, const char *id, const char *observer,
+                    const char *exchange, char **body);
+bool td_dm_statement(sqlite3 *db, const TdSocialAttempt *attempt, TdSocialReply *reply);
+bool td_social_expand_profiles(sqlite3 *db, const char *doc, char **expanded);
+bool td_social_profile_valid(sqlite3 *db, const char *fact);
+bool td_social_prepare(sqlite3 *db, const TdGameCommand *cmd, bool replay, TdSocialAttempt *attempt);
+bool td_social_record(sqlite3 *db, const TdGameView *view, const TdSocialAttempt *attempt,
+                      const TdCheckResult *roll, TdSocialReply *reply);
 bool td_dm_receipts(sqlite3 *db);
 bool td_dm_store(sqlite3 *db, const char *id, const char *body);
 bool td_dm_allows_fixture(sqlite3 *db);

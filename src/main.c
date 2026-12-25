@@ -28,6 +28,7 @@ static void usage(FILE *stream)
         "  dice play-json SAVE COMMAND_ID ACTOR_ID ACTION [TARGET] [--dice FACE ...]\n", stream);
     fputs("  dice dm SAVE (resume | look self|inventory|surroundings|work|vessel|party|services|water) [--continuity FILE]\n"
         "  dice dm SAVE observe|survey player|npc:ID | sight ID player|npc:ID X,Y|prop:ID | report|relay ID npc:ID SIGHT_ID\n"
+        "  dice dm SAVE overhear ID npc:ID SOCIAL_ID\n"
         "  dice dm SAVE act ID ACTOR investigate 'player prop:ID' | 'npc:ID prop:ID'\n"
         "  dice dm SAVE pressure [COMMAND_ID]   GM only.\n"
         "  dice dm SAVE expedition [COMMAND_ID]   GM only. Use resupply at base.\n"
@@ -1126,7 +1127,8 @@ int main(int argc, char **argv)
             return finish(td_expedition_read(argv[2],argc==5 ? argv[4] : NULL,print_dm,&error),&error);
         if (argc == 5 && (!strcmp(argv[3], "observe") || !strcmp(argv[3], "survey")))
             return finish(td_dm_observe(argv[2], argv[3], argv[4], NULL, NULL, print_dm, &error), &error);
-        if (argc == 7 && (!strcmp(argv[3], "sight") || !strcmp(argv[3], "report") || !strcmp(argv[3], "relay")))
+        if (argc == 7 && (!strcmp(argv[3], "sight") || !strcmp(argv[3], "report") || !strcmp(argv[3], "relay")
+                          || !strcmp(argv[3], "overhear")))
             return finish(td_dm_observe(argv[2], argv[3], argv[5], argv[4], argv[6], print_dm, &error), &error);
         if (argc == 6 && (!strcmp(argv[3], "expand") || !strcmp(argv[3], "remember") || !strcmp(argv[3], "import"))) {
             char document[32769];

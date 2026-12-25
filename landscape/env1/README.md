@@ -2,6 +2,20 @@
 
 This is an offline experiment in how the purpose of an excavation affects travel. It uses the local terrain generator, two independent excavation decisions and the population route solver. It never opens a campaign save.
 
+## Generate sites in C17
+
+From the repository root on a little-endian host, use Make, a C17 toolchain, libm and OpenSSL 3 libcrypto. The site library, command and default site checks run without Python, an atlas or previously generated data.
+
+```sh
+make -f landscape/env1/native.mk check
+build/env1-native/site 42 >build/env1-native/demo.json
+build/env1-native/site --sample >build/env1-native/sites.jsonl
+```
+
+The command writes one canonical v1 JSON object per line. `--sample` emits seeds 0–99 before any listed decimal uint32 seeds. A site with no qualifying ridge has an ID and a rejection reason. Invalid arguments fail before output. Discard any partial output on a write failure.
+
+For a C caller, link `build/env1-native/libenv1_site.a` with libm and libcrypto. See [site.h](site.h) for the caller-owned result and [test_site.c](test_site.c) for the regression cases. Treat the result as immutable. Check `west` before accessing the profile or clay. Native code can use the fields directly without JSON parsing.
+
 ## Open the experiment
 
 From the repository root on a little-endian system with Python 3, Make and a C17 compiler, run

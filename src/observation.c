@@ -222,6 +222,8 @@ static char *evidence(sqlite3 *db, const TdPlayState *state, const TdEncounter *
 static bool resolve(TdCampaign *c, const char *action, const char *observer, const char *id,
                     const char *selection, char **out)
 {
+    if (!strcmp(action, "overhear"))
+        return td_dm_overhear(c, id, observer, selection, out);
     TdPlayState state;
     TdEncounter e;
     TdError err = {0};
@@ -264,7 +266,8 @@ bool td_dm_observe(const char *save, const char *action, const char *observer, c
     bool ok = save && action && receive && observer && (!strcmp(observer, "player")
         || (!strncmp(observer, "npc:", 4) && td_valid_id(observer + 4)))
         && (id ? td_valid_id(id) && selection && ((!strcmp(action, "sight") && strlen(selection) <= TD_MAX_ACTOR_ID + 5)
-            || ((!strcmp(action, "report") || !strcmp(action, "relay")) && td_valid_id(selection)))
+            || ((!strcmp(action, "report") || !strcmp(action, "relay")
+                || (!strcmp(action, "overhear") && strcmp(observer, "player"))) && td_valid_id(selection)))
             : !selection && (!strcmp(action, "observe") || !strcmp(action, "survey")))
         && td_dm_begin(&c, save, id != NULL);
     if (ok) {

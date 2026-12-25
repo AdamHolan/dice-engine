@@ -124,6 +124,21 @@ const char *td_skill_name(int skill);
 int td_skill_modifier(const TdActor *actor, int skill);
 bool td_check_submit(TdCampaign *campaign, const TdCheck *check, TdD20 die,
                      void *die_context, TdCheckResult *result, TdError *error);
+/* E6 traits are 0..15. Attitude is toward one actor, from -3 to +3.
+   Querying terms consumes no die and changes no standing. */
+typedef struct {
+    int patience, sociability, risk, precision, attitude;
+} TdDisposition;
+typedef struct {
+    int skill, dc;
+    const char *on_success; /* static storage */
+    int success_change, failure_change;
+} TdSocialTerms;
+/* Read only the four immutable E6 traits. The attitude is local to play. */
+bool td_e6_disposition(int64_t seed, int64_t count, int64_t resident,
+                       int64_t attitude, TdDisposition *person);
+bool td_social_terms(const TdDisposition *person, const char *approach, TdSocialTerms *terms);
+
 bool td_check_history(TdCampaign *campaign, TdCheckVisitor visit, void *context, TdError *error);
 bool td_world_list(TdCampaign *campaign, bool gm_view, TdWorldVisitor visit,
                    void *context, TdError *error);
@@ -432,7 +447,8 @@ bool td_dm_expand(const char *save, const char *id, const char *document,
 bool td_dm_remember(const char *save, const char *id, const char *document, bool importing,
                     void (*receive)(const char *json), TdError *error);
 /* Observer is player or npc:ID. Read-only observe takes NULL id and selection.
-   survey reads local props. sight takes a square or prop:ID. report and relay take a sight ID. */
+   survey reads local props. sight takes a square or prop:ID. report and relay take a sight ID.
+   overhear takes an NPC observer and the current spoken social exchange ID. */
 bool td_dm_observe(const char *save, const char *action, const char *observer, const char *id,
                    const char *selection, void (*receive)(const char *json), TdError *error);
 bool td_dm_history(const char *save, const char *audience, bool journal,

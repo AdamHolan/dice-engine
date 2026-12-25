@@ -12,7 +12,7 @@ OWNERSHIP_TEST_BUILD = $(BUILD)-ownership-small
 OBJECTS = $(BUILD)/admin_combat.o $(BUILD)/admin_edit.o $(BUILD)/engine.o $(BUILD)/catalog.o $(BUILD)/game.o $(BUILD)/expedition.o $(BUILD)/residents.o $(BUILD)/service.o $(BUILD)/lot.o $(BUILD)/water.o $(BUILD)/pressure.o $(BUILD)/willowbank.o $(BUILD)/combat.o $(BUILD)/encounter.o $(BUILD)/respite.o $(BUILD)/familiar.o $(BUILD)/illusion.o $(BUILD)/targeting.o $(BUILD)/creature_forms.o $(BUILD)/npc.o $(BUILD)/battlefield.o $(BUILD)/spatial.o $(BUILD)/simulation.o
 OBJECTS += $(BUILD)/jobs.o $(BUILD)/zones.o $(BUILD)/rest.o $(BUILD)/festival.o $(BUILD)/market.o $(BUILD)/economy.o $(BUILD)/inventory.o $(BUILD)/ammo.o
 OBJECTS += $(BUILD)/load.o $(BUILD)/gear.o $(BUILD)/actor_effects.o $(BUILD)/spell_slots.o $(BUILD)/conditions.o $(BUILD)/healing.o $(BUILD)/regeneration.o $(BUILD)/scene.o $(BUILD)/scene_map.o $(BUILD)/expansion.o $(BUILD)/board_areas.o $(BUILD)/rules.o
-OBJECTS += $(BUILD)/character.o $(BUILD)/save_migrations.o $(BUILD)/encounter_store.o $(BUILD)/dm.o $(BUILD)/dm_act.o $(BUILD)/dm_memory.o $(BUILD)/observation.o $(BUILD)/stealth.o
+OBJECTS += $(BUILD)/character.o $(BUILD)/save_migrations.o $(BUILD)/encounter_store.o $(BUILD)/dm.o $(BUILD)/dm_act.o $(BUILD)/social.o $(BUILD)/dm_memory.o $(BUILD)/observation.o $(BUILD)/stealth.o
 
 .PHONY: test-receipt-ownership-overflow
 .PHONY: all clean test demo test-combat-areas test-ready
@@ -96,8 +96,8 @@ $(BUILD)/pending-save: tests/pending_save.c src/game_internal.h $(BUILD)/libtree
 	$(CC) $(CPPFLAGS) -Isrc $(CFLAGS) $(WARNINGS) $(LDFLAGS) -o $@ $< $(BUILD)/libtreedale.a $(SQLITE_LIBS)
 
 # Historical command transcripts depend on implicit turn advancement.
-test: export TREEDALE_TURN_MODE=classic
-test: $(BUILD)/treedale $(BUILD)/combat-fixture $(BUILD)/pending-save
+test-reference: export TREEDALE_TURN_MODE=classic
+test-reference: $(BUILD)/treedale $(BUILD)/combat-fixture $(BUILD)/pending-save
 	python3 -B tests/dm_act.py $(BUILD)/treedale
 	python3 -B tests/dm_memory.py $(BUILD)/treedale
 	$(BUILD)/combat-fixture
@@ -202,8 +202,8 @@ test: $(BUILD)/treedale $(BUILD)/combat-fixture $(BUILD)/pending-save
 	python3 -B tests/narrator.py $(BUILD)/treedale
 
 clean:
-	$(RM) $(BUILD)/dice $(BUILD)/treedale $(BUILD)/combat-fixture $(BUILD)/pending-save $(BUILD)/libtreedale.a $(BUILD)/*.o $(BUILD)/*.d $(SPELL_INCLUDES)
-	$(RM) $(OWNERSHIP_TEST_BUILD)/treedale $(OWNERSHIP_TEST_BUILD)/combat-fixture $(OWNERSHIP_TEST_BUILD)/libtreedale.a $(OWNERSHIP_TEST_BUILD)/*.o $(OWNERSHIP_TEST_BUILD)/*.d $(OWNERSHIP_TEST_BUILD)/*.inc
+	$(RM) $(BUILD)/dice $(BUILD)/native-tests $(BUILD)/treedale $(BUILD)/combat-fixture $(BUILD)/pending-save $(BUILD)/libtreedale.a $(BUILD)/*.o $(BUILD)/*.d $(SPELL_INCLUDES)
+	$(RM) $(OWNERSHIP_TEST_BUILD)/dice $(OWNERSHIP_TEST_BUILD)/treedale $(OWNERSHIP_TEST_BUILD)/combat-fixture $(OWNERSHIP_TEST_BUILD)/libtreedale.a $(OWNERSHIP_TEST_BUILD)/*.o $(OWNERSHIP_TEST_BUILD)/*.d $(OWNERSHIP_TEST_BUILD)/*.inc
 
 -include $(OBJECTS:.o=.d) $(BUILD)/main.d
 $(BUILD)/caster-profiles.inc: tools/caster_profiles.py data/caster-profiles.json | $(BUILD)
@@ -216,3 +216,28 @@ test-grant-reuse: $(BUILD)/treedale
 	python3 -B tests/grant_reuse.py $(BUILD) "$(CC)" "$(SQLITE_LIBS)"
 
 include world.mk
+
+# Native test driver uses the same parser and compiled C library as the CLI.
+$(BUILD)/test-dispatch.o: src/main.c $(BUILD)/libtreedale.a
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) -Dmain=test_dispatch -Dtd_campaign_open=test_open -Dtd_campaign_close=test_close -c $< -o $@
+
+$(BUILD)/native-tests: tests/native/runner.c src/game_internal.h tests/native/steps.h tests/native/output.h tests/native/memory.h tests/native/imports.h tests/native/compiler.h tests/native/contracts.h tests/native/suite.inc $(wildcard tests/native/cases/*.inc) $(BUILD)/test-dispatch.o $(BUILD)/libtreedale.a
+	$(CC) $(CPPFLAGS) -Isrc $(CFLAGS) $(WARNINGS) -Wno-overlength-strings $(LDFLAGS) -o $@ $(filter %.c %.o %.a,$^) $(SQLITE_LIBS)
+
+# Compilation uses make -j. Test processes each own their SQLite fixtures.
+TEST_JOBS ?= 4
+.PHONY: test-reference test-process test-quick native-test-build
+native-test-build: $(BUILD)/treedale $(BUILD)/combat-fixture $(BUILD)/pending-save $(BUILD)/native-tests
+	$(MAKE) BUILD=$(OWNERSHIP_TEST_BUILD) RECEIPT_OWNERSHIP_MAX=1 all
+
+test-quick: $(BUILD)/treedale $(BUILD)/combat-fixture $(BUILD)/native-tests
+	$(BUILD)/combat-fixture
+	$(BUILD)/native-tests smoke dm_act poison_spray ice_storm simulation
+
+test: native-test-build
+	$(BUILD)/combat-fixture
+	$(BUILD)/native-tests --jobs "$(TEST_JOBS)"
+
+test-process: native-test-build
+	$(BUILD)/combat-fixture
+	$(BUILD)/native-tests --process

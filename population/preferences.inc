@@ -11,7 +11,7 @@ _Static_assert(sizeof(Needs) == 5 && sizeof(Opportunity) == 13, "unexpected layo
 
 static unsigned temperament(const Resident *p, unsigned j)
 {
-    static const unsigned indices[] = {12, 1, 13, 14};
+    static const unsigned indices[] = {TD_PATIENCE, TD_SOCIABILITY, TD_RISK_TOLERANCE, TD_PRECISION};
     return trait(p, indices[j]);
 }
 

@@ -13,6 +13,8 @@ road = '--road' in sys.argv[2:]
 forest = '--forest' in sys.argv[2:]
 village = '--village' in sys.argv[2:]
 sheet = '--sheet' in sys.argv[2:]
+menus = '--menus' in sys.argv[2:]
+snapshot = '--snapshot' in sys.argv[2:]
 title = 'Emberford' if village or sheet else 'Stillwater Wood' if forest else "The King's Road" if road else 'Lantern Bend'
 
 
@@ -36,7 +38,8 @@ def exercise(*flags, locale='C.UTF-8', color='truecolor'):
         env['NO_COLOR'] = '1'  # explicit colour request overrides auto-detection
     else:
         env.pop('NO_COLOR', None)
-    proc = subprocess.Popen([sys.argv[1], '--paused', *flags], stdin=slave, stdout=slave,
+    inputs = ['snapshot/inn.json'] if snapshot else []
+    proc = subprocess.Popen([sys.argv[1], *inputs, '--paused', *flags], stdin=slave, stdout=slave,
                             stderr=subprocess.PIPE, env=env)
 
     def key(data):
@@ -51,16 +54,64 @@ def exercise(*flags, locale='C.UTF-8', color='truecolor'):
     try:
         initial = read_frame(master)
         assert '\033[?1049h' in initial and '\033[?25l' in initial
-        assert title in initial and 'paused' in initial
+        if menus or snapshot:
+            assert 'Aldric' in initial and 'HP 32/38' in initial and 'Pocket' not in initial
+        else:
+            assert title in initial and 'paused' in initial
         assert not (termios.tcgetattr(slave)[3] & (termios.ICANON | termios.ECHO))
         if '--mono' in flags or '--ascii' in flags or locale == 'C':
-            assert initial.isascii() and 'ASCII fallback' in initial
+            assert initial.isascii() and (menus or snapshot or 'ASCII fallback' in initial)
+            if menus or snapshot:
+                key(b'7i')
+                assert 'Longsword' in resize(18, 42)
             if '--mono' in flags:
                 assert '[38;' not in initial and '[48;' not in initial
             os.write(master, b'q')
         elif not color:
             assert '[38;5;' in initial and '[48;2;' not in initial
             proc.send_signal(signal.SIGTERM)
+        elif snapshot:
+            assert '@' in initial and '&' in initial
+            # At 54x37, (5,4) begins at column 17 and row 16.
+            assert 'creature' in key(b'\033[<0;17;16M')
+            key(b'c2K\033[A\033[A\r')
+            assert 'Chain mail makes quiet' in resize(18, 42)
+            key(b'6I')
+            assert 'At hip' not in resize(37, 68)
+            key(b'\r')
+            assert 'At hip' in resize(37, 68)
+            key(b'I')
+            assert 'Copper Finch' in resize(37, 54)
+            assert '[2J' not in key(b'3.')
+            proc.send_signal(signal.SIGINT)
+        elif menus:
+            assert not select.select([master], [], [], .2)[0], 'paused session emitted output'
+            assert '[2J' not in key(b'\033[<0;4;3M')
+            assert 'Strength' in resize(37, 54)
+            key(b'6K\033[A\033[A')
+            assert 'Stealth' in resize(18, 42)
+            key(b'\r')
+            assert 'Chain mail makes quiet travel hard.' in resize(18, 42)
+            key(b'K')
+            assert 'Emberford' in resize(37, 54)
+            key(b'I')
+            inventory = resize(37, 68)
+            assert 'Aldric Vale' in inventory and 'Longsword' in inventory and 'At hip' not in inventory
+            key(b'\r')
+            assert 'At hip' in resize(37, 68)
+            key(b'I')
+            assert 'Emberford' in resize(37, 68)
+            key(b'7k')
+            assert '42 x 18' in resize(12, 30)
+            assert 'Stealth' in resize(37, 54)
+            key(b'?')
+            assert '5 Pocket' in resize(37, 54)
+            key(b'6ksS3n]]]')
+            assert 'Copper Finch' in resize(37, 54)
+            key(b'h')
+            os.write(master, b'G')
+            assert '[2J' not in read_frame(master)
+            proc.send_signal(signal.SIGINT)
         elif sheet:
             assert '[5 Folio]' in initial and 'Aldric Vale' in initial and 'I Sheet' in initial
             assert not select.select([master], [], [], .2)[0], 'paused session emitted output'
@@ -82,7 +133,8 @@ def exercise(*flags, locale='C.UTF-8', color='truecolor'):
             assert 'Resize' in resize(12, 30)
             assert 'Conceal' in resize(18, 42)
             expect(b'3', '[3 Pack]')
-            expect(b'\033[A', 'Coin purse')
+            # The unchanged space in 'Coin purse' can split the ANSI update.
+            expect(b'\033[A', 'Also holds 7 sp and 3 cp.')
             expect(b'i', '[7 Veil]')
             assert '[7 Veil]' in resize(37, 68)
             expect(b'5z', 'Z Near')

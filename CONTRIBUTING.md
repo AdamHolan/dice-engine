@@ -19,12 +19,13 @@ Use the [build requirements](README.md#try-it). Run a focused test while working
 ```sh
 make -j4
 make demo
+make -j4 test-quick
 make test-combat-areas test-ready
 make test-grant-reuse
 make test
 make test-world
 ```
 
-The combat targets are examples of focused checks. The full native suite and world tests take longer. The [CI workflow](.github/workflows/checks.yml) runs on pushes to main and pull requests. Keep benchmark reruns in a disposable checkout and explain any changes to reference data.
+Write new gameplay assertions in C17. See the [native test guide](tests/native/README.md) for focused checks, replay and process isolation. The combat targets are examples of focused checks from the Python suite. The full native suite and world tests take longer. The [CI workflow](.github/workflows/checks.yml) runs on pushes to main and pull requests. Keep benchmark reruns in a disposable checkout and explain any changes to reference data.
 
 Please describe the behavior change, tests run, known limitations and impact on existing saves. For new game data, document its source, license and transformations in [NOTICES.md](NOTICES.md). Submit only material you have permission to distribute under the applicable terms. Write original examples and descriptions and avoid copying published adventure or rulebook text.

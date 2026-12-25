@@ -131,6 +131,8 @@ bool td_load_turn_flags(sqlite3 *db, TdPlayState *state, TdError *error)
 
 static bool load_play_state(TdCampaign *campaign, TdPlayState *state, bool *present, TdError *error)
 {
+    /* Optional subsystems (e.g. a vessel) may have no row for this actor. */
+    *state = (TdPlayState){0};
     sqlite3 *db = campaign->db;
     sqlite3_stmt *statement = NULL;
     const char *sql =

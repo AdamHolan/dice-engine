@@ -119,6 +119,7 @@ void pages() {
           "mouse did not inspect Athletics");
     c.key('>',rgb);
     check(c.page==2 && c.selected[2]==14,"pack selection lost");
+    check(text(c.frame(rgb,42,18)).find("Coin purse")!=std::string::npos,"pack item missing");
     c.key('i',rgb);
     check(!c.reading,"sheet did not close");
     for (auto k:{'i','k','p'}) {
@@ -127,6 +128,60 @@ void pages() {
         c.key('i',rgb);
     }
     std::cout<<count<<" sheet positions passed with RGB and ASCII\n";
+}
+
+void windows() {
+    Companion c;
+    c.key('3',rgb);
+    c.panels[2]=true;
+    for (auto size:{Point{42,18},Point{54,37},Point{68,37}}) {
+        for (char layout:{'5','6','7'}) {
+            c.key(layout,rgb);
+            auto w=size.x,h=size.y;
+            LayoutView view(c,w,h);
+            auto b=view.panel;
+            auto s=c.frame(rgb,w,h);
+            check(s.at(b.x,b.y).glyph==U'╭' && s.at(b.x+b.w-1,b.y+b.h-1).glyph==U'╯',
+                  "broken character window");
+            for (int y=0;y<b.h;++y) for (int x=0;x<b.w;++x) {
+                if (layout=='7' && !inFolio(b.h,y)) continue;
+                check(s.at(b.x+x,b.y+y).bg==clear,"opaque menu cell");
+            }
+            check(paint(s,nullptr,Depth::RGB).find("\033[49m")!=std::string::npos,
+                  "terminal background never restored after terrain");
+            c.key('i',rgb);
+            for (char page:{'1','2','3'}) {
+                c.key(page,rgb);
+                auto sheet=c.frame(rgb,w,h);
+                int pointers=0;
+                for (auto cell:sheet.cells) {
+                    check(cell.bg==clear && wcwidth(cell.glyph)==1,"opaque or wide sheet cell");
+                    pointers+=cell.glyph==U'▶';
+                }
+                check(pointers==1,"missing or duplicate pointer");
+                check(paint(sheet,&s,Depth::RGB).find("[48;")==std::string::npos,
+                      "sheet painted a background");
+                for (auto back:{road::Back::Midnight,road::Back::Black,road::Back::Terminal}) {
+                    c.key('b',rgb);
+                    auto changed=c.frame(rgb,w,h);
+                    for (auto cell:changed.cells)
+                        check(cell.bg==road::backgrounds[int(back)],"sheet ignored background setting");
+                }
+            }
+            c.key('i',rgb);
+            check(c.frame(rgb,w,h).cells==s.cells,"reading changed map or panel");
+        }
+    }
+    auto veil=c.frame(rgb,54,37);
+    auto box=LayoutView(c,54,37).panel;
+    c.key('m',rgb);
+    auto underneath=c.frame(rgb,54,37);
+    c.key('m',rgb);
+    int gap=box.y+6;
+    check(!inFolio(box.h,6) && veil.at(40,gap)==underneath.at(40,gap),"gap covered scenery");
+    click(c,veil,40,gap);
+    check(c.focus && !c.reading,"gap swallowed inspection");
+    std::cout<<"Window borders, transparency, selection and background controls passed\n";
 }
 
 void visit() {
@@ -205,6 +260,7 @@ int main() try {
     std::setlocale(LC_CTYPE,"C.UTF-8");
     panels();
     pages();
+    windows();
     visit();
     inspection();
     mapFrames();

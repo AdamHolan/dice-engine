@@ -378,19 +378,24 @@ def validation(folder):
         assert result.returncode and message in result.stderr, result.stderr
     contagion = next(rule for rule in document["definitions"] if rule["id"] == "contagion")
     *attack_steps, apply_contagion = contagion["steps"]
+    attack_error = "initial_attack must declare a melee reach and attack ability"
+    rejected = folder / "rejected.inc"
     for mutated, message in (
-        ({key: value for key, value in contagion.items() if key != "initial_attack"}, "initial_attack"),
+        ({key: value for key, value in contagion.items() if key != "initial_attack"}, attack_error),
+        ({**contagion, "initial_attack": {"reach": "melee", "ability": []}}, attack_error),
         ({**contagion, "steps": [{**apply_contagion, "when": "always"}, attack_steps[0]]},
-         "must apply only after its initial spell attack"),
+         "Contagion must apply only after its initial spell attack"),
         ({**contagion, "steps": [attack_steps[0], {**apply_contagion, "when": "always"}]},
          "apply-contagion requires hit"),
-        ({**contagion, "steps": attack_steps}, "missing operations"),
+        ({**contagion, "steps": attack_steps}, "missing operations apply-contagion"),
     ):
         invalid.write_text(json.dumps({**document, "definitions": [
             mutated if rule == contagion else rule for rule in document["definitions"]
         ]}))
-        result = subprocess.run([sys.executable, validator, invalid], capture_output=True, text=True)
-        assert result.returncode and message in result.stderr, result.stderr
+        result = subprocess.run([sys.executable, validator, invalid, rejected], capture_output=True, text=True)
+        assert result.returncode == 1 and not result.stdout, result
+        assert result.stderr == f"{invalid}: contagion: {message}\n", result.stderr
+        assert not rejected.exists()
     salve = next(rule for rule in document["definitions"] if rule["id"] == "trailmender-salve")
     salve_fixture = json.loads((NATIVE / "fixtures/trailmender-salve.json").read_text())
     assert salve == salve_fixture

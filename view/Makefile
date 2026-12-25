@@ -172,3 +172,106 @@ sheet-check: sheet-build $(SHEET)/check
 
 $(SHEET)/check: $(SHEET_COMMON) $(SHEET)/check.o
 	$(CXX) $(LDFLAGS) $^ -o $@
+
+MENUS := ../build/view/v0f-02
+READER := $(MENUS)/reader.o $(MENUS)/views.o
+MENUS_COMMON := $(MENUS)/study.o $(READER) $(SHEET_COMMON)
+
+.PHONY: menus menus-build menus-check menus-clean
+menus: menus-build
+	$(MENUS)/menus $(MENUS_FLAGS)
+
+menus-build: $(MENUS)/menus
+
+$(MENUS)/menus: $(MENUS_COMMON) $(MENUS)/main.o $(LAB)/terminal.o
+	$(CXX) $(LDFLAGS) $^ -o $@
+
+$(MENUS)/%.o: menus/%.cpp
+	mkdir -p $(MENUS)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
+-include $(MENUS)/*.d
+
+menus-clean:
+	$(RM) $(MENUS)/*.o $(MENUS)/*.d $(MENUS)/menus $(MENUS)/check
+
+menus-check: menus-build $(MENUS)/check
+	$(MENUS)/check
+	python3 -B lab/test_terminal.py $(MENUS)/menus --menus
+
+$(MENUS)/check: $(MENUS_COMMON) $(MENUS)/check.o
+	$(CXX) $(LDFLAGS) $^ -o $@
+
+V1 := ../build/view/v1
+SQLITE_HEADER_DIR ?= $(if $(wildcard /usr/include/sqlite3.h),/usr/include,../vendor)
+SQLITE_LIBS ?= $(shell pkg-config --libs sqlite3 2>/dev/null || printf '%s' '-l:libsqlite3.so.0')
+V1_COMMON := $(V1)/input.o $(V1)/viewer.o $(READER) $(LAB)/screen.o
+SNAPSHOT ?= snapshot/inn.json
+
+.PHONY: v1 v1-build v1-check v1-reveal
+v1: v1-build
+	$(V1)/player "$(SNAPSHOT)" $(V1_FLAGS)
+
+v1-build: $(V1)/player
+
+v1-reveal: v1-build $(V1)/check
+	$(V1)/check --revealed > $(V1)/revealed.json
+	$(V1)/player $(V1)/revealed.json $(V1_FLAGS)
+
+$(V1)/%.o: snapshot/%.cpp
+	mkdir -p $(V1)
+	$(CXX) $(CPPFLAGS) -I../include -I$(SQLITE_HEADER_DIR) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
+-include $(V1)/*.d
+
+$(V1)/player: $(V1_COMMON) $(V1)/main.o $(LAB)/terminal.o
+	$(CXX) $(LDFLAGS) $^ $(SQLITE_LIBS) -o $@
+
+$(V1)/check: $(V1_COMMON) $(V1)/check.o
+	$(CXX) $(LDFLAGS) $^ $(SQLITE_LIBS) -o $@
+
+v1-check: v1-build $(V1)/check
+	$(V1)/check
+	python3 -B lab/test_terminal.py $(V1)/player --snapshot
+
+V1A := ../build/view/v1a
+CASE ?= mill
+
+.PHONY: v1a v1a-report v1a-check v1b v1b-check
+v1a v1b: v1-build $(V1A)/project
+	@set -e; file=$$(mktemp "$(V1A)/example.XXXXXXXX"); \
+	trap 'rm -f "$$file"' EXIT; \
+	$(V1A)/project $(if $(filter v1b,$@),--marks) "$(CASE)" > "$$file"; \
+	$(V1)/player "$$file" $(V1_FLAGS)
+
+v1a-report: $(V1A)/project
+	$(V1A)/project --report
+
+v1a-check: $(V1A)/check
+	$(V1A)/check
+
+v1b-check: $(V1A)/marks
+	$(V1A)/marks
+
+$(V1A)/%.o: compat/%.cpp
+	mkdir -p $(V1A)
+	$(CXX) $(CPPFLAGS) -I../include -I$(SQLITE_HEADER_DIR) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
+-include $(V1A)/*.d
+
+$(V1A)/project: $(V1A)/main.o $(V1A)/scenes.o $(V1)/input.o
+	$(CXX) $(LDFLAGS) $^ $(SQLITE_LIBS) -o $@
+
+$(V1A)/check: $(V1A)/check.o $(V1A)/scenes.o $(V1_COMMON)
+	$(CXX) $(LDFLAGS) $^ $(SQLITE_LIBS) -o $@
+
+$(V1A)/marks: $(V1A)/marks.o $(V1A)/scenes.o $(V1_COMMON)
+	$(CXX) $(LDFLAGS) $^ $(SQLITE_LIBS) -o $@
+
+.PHONY: launcher-check
+launcher-check: ../build/view/launcher-check
+	$<
+
+../build/view/launcher-check: launcher_check.c
+	mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c17 -Wall -Wextra -Wpedantic $< $(LDFLAGS) -lutil -o $@

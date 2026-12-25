@@ -1,18 +1,12 @@
 // C2. Metres in a local frame, x east and y south. No settlement lattice.
-#include <stdint.h>
+#include "terrain.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum { W=161, H=129, N=W*H, STEP=10, STREAM=180, RIVER=1400 };
+enum { W=C2_COLS, H=C2_ROWS, N=C2_COUNT, STEP=C2_STEP, STREAM=180, RIVER=1400 };
 enum { DRY, BROOK, CHANNEL, POND };
-typedef struct {
-    int32_t bed, surface;                 // centimetres
-    uint16_t downstream, area, distance;  // index, contributing samples, metres
-    uint8_t water, ford, slope, flood, soil, woods, stone, sun, travel,
-            home, field, access, mill, grove, lookout, shade;
-} Site;
-_Static_assert(sizeof(Site)==32,"unexpected site layout");
+typedef C2Site Site;
 
 #define NO_PARENT UINT16_MAX
 static int32_t edge_level(int32_t bed) { return bed; }

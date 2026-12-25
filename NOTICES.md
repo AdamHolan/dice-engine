@@ -20,6 +20,10 @@ This work includes material taken from the System Reference Document 5.1 (“SRD
 
 The build links to the host's SQLite library. The fallback header in `vendor/sqlite3.h` is the SQLite API section extracted from a bundled SQLite3 Multiple Ciphers header, omitting the surrounding wrapper. See [SQLite's public domain statement](https://sqlite.org/copyright.html).
 
+## Optional site generator
+
+The standalone [site generator](landscape/env1/README.md#generate-sites-in-c17) links to the host’s OpenSSL 3 libcrypto to reproduce historical site identifiers and seed expansion. The engine and default tests do not require it.
+
 ## Additional character options and examples
 
 The [caster profiles](data/caster-profiles.json), [Warlock build](fixtures/warlock.json) and [vessel scene](fixtures/vessel-interior.json) come from DICE development fixtures. They contain versioned mechanical parameters, character choices and an original example location. The engine and tests refer to options beyond the SRD, including the Genie patron, Custom Lineage and Fey Touched. These names identify the options being modeled. The SRD attribution above applies only to material from the SRD. DICE does not grant rights to third-party names, books, illustrations or other separately owned content.

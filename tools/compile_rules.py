@@ -372,9 +372,10 @@ def compile_document(document, migrated_defaults=()):
                           f"{slug}: Slimy Doom needs the stun-on-damage behavior")
                     disease_turn_effect = "TD_RULE_DISEASE_TURN_CONFUSION"
                     disease_damage_effect = "TD_RULE_DISEASE_DAMAGE_STUN"
-                    initial_attack = definition["initial_attack"]
+                    initial_attack = definition.get("initial_attack")
                     check(isinstance(initial_attack, dict) and initial_attack.keys() == {"reach", "ability"}
                           and initial_attack["reach"] == "melee"
+                          and isinstance(initial_attack["ability"], str)
                           and initial_attack["ability"] in SAVE_ABILITIES,
                           f"{slug}: initial_attack must declare a melee reach and attack ability")
                     condition_melee_attack = True

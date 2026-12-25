@@ -11,13 +11,14 @@ struct Box {
 };
 
 enum class Layout { Folio, Ledger, Veil };
-struct Companion final : village::Visit {
+struct Companion : village::Visit {
     Layout layout=Layout::Folio;
     bool panels[3]={true,true,false};
     bool wide=false, reading=false;
     int page=0;
     int selected[3]={};
     bool visible() const { return panels[int(layout)]; }
+    void drawMap(lab::Screen&,road::Style) const;
     void advance() override;
     lab::Screen frame(lab::Caps,int cols,int rows) const override;
     void key(char,lab::Caps) override;
@@ -37,7 +38,9 @@ struct LayoutView {
     village::Mark mark(const village::Drawing&,int col,int row) const;
 };
 
-void panel(lab::Screen&,Box,Layout,bool rich);
+void guide(lab::Screen&,lab::Color,bool rich);
+bool inFolio(int height,int row);
+void panel(lab::Screen&,Box,Layout,bool rich,lab::Color bg=lab::clear);
 void sheetPage(lab::Screen&,const Companion&,bool rich);
 int fieldCount(int page);
 void selectField(Companion&,int col,int row,const lab::Screen&);

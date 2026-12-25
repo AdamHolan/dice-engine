@@ -61,49 +61,25 @@ int importance(const village::Drawing& drawing,const Mark& m) {
     }
 }
 
-void guide(Screen& out,Color bg,bool reading) {
-    constexpr std::string_view lines[]={
-        "5 6 7   Folio / Ledger / Veil",
-        "M       Hide or show the panel",
-        "I       Open or close full sheet",
-        "K / P   Skills / pack",
-        "In sheet",
-        "1 2 3   Profile / skills / pack",
-        "Arrows  Up/down rows, left/right tabs",
-        "Click   Read a row or choose a tab",
-        "On map",
-        "Z       Wide or detailed map",
-        "1 3 4   Glyph / Hybrid / footprint",
-        "Tab / T Swap styles / Glyph density",
-        "G [ ] H Visit / back / next / start",
-        "D E Y N Time / weather / season / rain",
-        "Click   Inspect, arrows pan, C center",
-        "Space   Pause     ? Back     Q Quit"
-    };
-    int x=(out.cols-38)/2,y=(out.rows-18)/2;
-    out.label(x,y++,reading?"Character sheet   /   Controls":"Emberford   /   Controls",gold,bg);
-    for (auto line:lines) {
-        out.label(x,y,line.substr(0,8),gold,bg);
-        if (line.size()>8) out.label(x+8,y,line.substr(8),white,bg);
-        ++y;
-    }
-}
-
-void header(Screen& out,Layout layout,Color bg) {
-    out.label(1,0,"Emberford",gold,bg);
+void header(Screen& out,Layout layout,Color bg,bool rich) {
+    out.label(1,0,"Emberford",white,bg);
     int x=out.cols-30;
+    if (x>=16) {
+        for (int i=11;i<x-1;++i) out.at(i,0)={rich?U'─':U'-',dim,bg};
+        out.at(11,0)={rich?U'◆':U'*',gold,bg};
+    }
     constexpr std::string_view names[]={"5 Folio","6 Ledger","7 Veil"};
     for (int i=0;i<3;++i) {
         bool chosen=i==int(layout);
         std::string label=(chosen?"[":" ")+std::string(names[i])+(chosen?"]":" ");
-        out.label(x,0,label,chosen?gold:dim,bg);
+        out.label(x,0,label,chosen?gold:white,bg);
         out.buttons.push_back({x,0,int(label.size()),char('5'+i)});
         x+=int(label.size())+1;
     }
 }
 
 void footer(Screen& out,const Companion& c,Style mode,Color bg,bool color) {
-    std::string state=std::to_string(c.step+1)+"/35"+(c.paused?" paused":c.playing?" walking":" live");
+    std::string state=std::to_string(c.step+1)+"/"+std::to_string(village::last+1)+(c.paused?" paused":c.playing?" walking":" live");
     std::string note=mode==Style::Glyph?"Glyph":mode==Style::Hybrid?"Hybrid":color?"Map":"ASCII fallback";
     if (c.focus) note=village::describe(c,*c.focus);
     else if (c.plan.indoors) note+="   Copper Finch";
@@ -134,6 +110,16 @@ void Companion::advance() {
     if (!reading) Visit::advance();
 }
 
+void Companion::drawMap(Screen& out,Style mode) const {
+    LayoutView view(*this,out.cols,out.rows);
+    village::Drawing drawing(*this,mode);
+    auto box=view.map;
+    for (int y=box.y;y<box.y+box.h;++y) for (int x=box.x;x<box.x+box.w;++x)
+        out.at(x,y)=view.mark(drawing,x,y).cell;
+    if (view.shows(map.you)) out.at(view.col(map.you.x),view.row(map.you.y))={U'@',0xfff6c4,0x402234};
+    if (focus && view.shows(*focus)) out.at(view.col(focus->x),view.row(focus->y))={U'X',0x18202e,0xffdf94};
+}
+
 Screen Companion::frame(Caps caps,int cols,int rows) const {
     Color bg=backgrounds[int(back)];
     Screen out(cols,rows,bg);
@@ -141,18 +127,13 @@ Screen Companion::frame(Caps caps,int cols,int rows) const {
         out.label(0,0,"Resize to 42 x 18 or larger. Q quits.",gold,bg);
         return out;
     }
-    if (help) { guide(out,bg,reading); return out; }
+    if (help) { guide(out,bg,rich(caps)); return out; }
     if (reading) { sheetPage(out,*this,rich(caps)); return out; }
-    header(out,layout,bg);
+    header(out,layout,bg,rich(caps));
     LayoutView view(*this,cols,rows);
     Style mode=rich(caps)?style:Style::Survey;
-    village::Drawing drawing(*this,mode);
-    auto box=view.map;
-    for (int y=box.y;y<box.y+box.h;++y) for (int x=box.x;x<box.x+box.w;++x)
-        out.at(x,y)=view.mark(drawing,x,y).cell;
-    if (view.shows(map.you)) out.at(view.col(map.you.x),view.row(map.you.y))={U'@',0xfff6c4,0x402234};
-    if (focus && view.shows(*focus)) out.at(view.col(focus->x),view.row(focus->y))={U'X',0x18202e,0xffdf94};
-    if (visible()) panel(out,view.panel,layout,rich(caps));
+    drawMap(out,mode);
+    if (visible()) panel(out,view.panel,layout,rich(caps),bg);
     footer(out,*this,mode,bg,rich(caps));
     return out;
 }
@@ -160,6 +141,7 @@ Screen Companion::frame(Caps caps,int cols,int rows) const {
 void Companion::key(char k,Caps caps) {
     if (help || k=='?') { Visit::key(k,caps); return; }
     if (k>='5' && k<='7') { layout=Layout(k-'5'); reading=false; }
+    else if (k=='b') Visit::key(k,caps);
     else if (k=='i') reading=!reading;
     else if (k=='k' || k=='p') { reading=true; page=k=='k'?1:2; }
     else if (reading) {
@@ -178,7 +160,12 @@ void Companion::click(int col,int row,const Screen& out,Caps caps) {
     if (out.cols<minCols || out.rows<minRows || help) return;
     if (reading) { selectField(*this,col,row,out); return; }
     LayoutView view(*this,out.cols,out.rows);
-    if (view.panel.contains(col,row)) { reading=true; page=0; return; }
+    if (view.panel.contains(col,row) && (layout!=Layout::Veil ||
+            inFolio(view.panel.h,row-view.panel.y))) {
+        reading=true;
+        page=0;
+        return;
+    }
     if (!view.map.contains(col,row)) return;
     playing=false;
     auto hit=[&](Point p) {

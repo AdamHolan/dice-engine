@@ -1,0 +1,81 @@
+#!/bin/sh
+# Run from here or by path. The make targets own builds and temporary snapshots.
+set -eu
+CDPATH='' cd -P "$(dirname "$0")"
+
+examples() {
+    cat <<'MENU'
+
+   Studies           Places
+   1  forest          7  far
+   2  road            8  mill
+   3  village         9  quiet
+   4  menus          10  channel
+   5  sheet          11  wash
+   6  lab            12  open
+
+   13  inn     14  reveal     15  lane
+
+MENU
+}
+
+usage() {
+    printf '%s\n' '  ./view [name] [--paused] [--ascii]' '         [--rgb | --256 | --mono]'
+    examples
+    printf '%s\n' '  No name opens the picker. RGB is the default.' '  Q returns to the picker or exits a direct launch.'
+}
+
+name=
+depth=--rgb
+extra=
+for arg do
+    case $arg in
+        -h|--help) usage; exit 0 ;;
+        --list) examples; exit 0 ;;
+        --rgb|--256|--mono) depth=$arg ;;
+        --paused|--ascii) extra="$extra $arg" ;;
+        -*|'') echo 'Unknown option. Try ./view --help.' >&2; exit 2 ;;
+        *) if [ -n "$name" ]; then echo 'Choose one example.' >&2; exit 2; fi
+           name=$arg ;;
+    esac
+done
+flags=$depth$extra
+
+# Only fixed target names and validated flags reach make.
+launch() {
+    case $1 in
+        1|forest)  set -- forest  "FOREST_FLAGS=$flags" ;;
+        2|road)    set -- road    "ROAD_FLAGS=$flags" ;;
+        3|village) set -- village "VILLAGE_FLAGS=$flags" ;;
+        4|menus)   set -- menus   "MENUS_FLAGS=$flags" ;;
+        5|sheet)   set -- sheet   "SHEET_FLAGS=$flags" ;;
+        6|lab)     set -- lab     "LAB_FLAGS=$flags" ;;
+        7|far)     set -- v1b CASE=far ;;
+        8|mill)    set -- v1b CASE=mill ;;
+        9|quiet)   set -- v1b CASE=quiet ;;
+        10|channel) set -- v1b CASE=channel ;;
+        11|wash)    set -- v1b CASE=wash ;;
+        12|open)    set -- v1b CASE=open ;;
+        13|inn)     set -- v1 SNAPSHOT=snapshot/inn.json ;;
+        14|reveal)  set -- v1-reveal ;;
+        15|lane)    set -- v1 SNAPSHOT=snapshot/lane.json ;;
+        *) echo 'Unknown example. Try ./view --list.' >&2; return 2 ;;
+    esac
+    make -s -j4 "$@" "V1_FLAGS=$flags"
+}
+
+if [ -n "$name" ]; then
+    launch "$name"
+    exit
+fi
+
+examples
+while printf '  Name or number  (q quits)  > '; do
+    read -r choice || { echo; break; }
+    case $choice in
+        q|Q) break ;;
+        '') continue ;;
+        '?') examples ;;
+        *) launch "$choice" || continue ;;
+    esac
+done

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "observer": "player",
+  "place": "Emberford",
+  "observation": {"area": "Mill Lane", "routes": ["Copper Finch", "Bakery", "Bridge"]},
+  "character": {
+    "name": "Wren", "vocation": "Scout",
+    "hp": 9, "max_hp": 12, "armor_class": 12,
+    "status": [["Speed","Walking","30 ft","On level ground."]],
+    "skills": [["Perception","WIS","+4","Listen or look for movement."]],
+    "inventory": [["Cloak","Worn","1","The hem is still damp."]]
+  }
+}

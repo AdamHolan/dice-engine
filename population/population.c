@@ -1,6 +1,6 @@
 // Experimental population kernel. All state belongs to the caller.
 // IDs are array indices. Independent draws keep paired histories comparable.
-#include <stdint.h>
+#include "../include/population_traits.h"
 #include <stdlib.h>
 #include <stddef.h>
 #include <string.h>
@@ -29,12 +29,7 @@ size_t resident_size(void) { return sizeof(Resident); }
 
 static uint32_t draw(uint32_t seed, uint32_t id, uint32_t stream)
 {
-    uint32_t x = seed + id * 0x9e3779b9u + stream * 0x85ebca6bu;
-    x ^= x >> 16;
-    x *= 0x7feb352du;
-    x ^= x >> 15;
-    x *= 0x846ca68bu;
-    return x ^ (x >> 16);
+    return td_population_draw(seed, id, stream);
 }
 
 static unsigned trait(const Resident *p, unsigned index)
@@ -72,7 +67,7 @@ void populate(Resident *r, uint32_t n, uint32_t seed)
             p->contact[j] = candidate;
         }
         for (unsigned j = 0; j < TRAITS; ++j) {
-            unsigned value = draw(seed, i, 10 + j) & 15u;
+            unsigned value = td_population_trait(seed, i, j);
 #ifdef WIDE
             p->traits[j] = value;
 #else

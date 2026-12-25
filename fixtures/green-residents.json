@@ -1,0 +1,12 @@
+{
+  "facts": [
+    {
+      "key": "guide-profile", "kind": "temperament", "audience": ["gm"],
+      "value": {"npc": "guide", "e6": {"seed": 42, "count": 100, "resident": 2}, "attitude": 0}
+    },
+    {
+      "key": "porter-profile", "kind": "temperament", "audience": ["gm"],
+      "value": {"npc": "porter", "e6": {"seed": 42, "count": 100, "resident": 1}, "attitude": 0}
+    }
+  ]
+}
